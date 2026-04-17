@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+from agent.state import AtlasState
+
+
+CITY_COST_INDEX = {
+    "new york city": 2.0,
+    "new york": 2.0,
+    "san francisco": 1.9,
+    "london": 1.8,
+    "paris": 1.6,
+    "tokyo": 1.6,
+    "singapore": 1.8,
+    "zurich": 2.1,
+    "dubai": 1.6,
+    "new delhi": 0.8,
+    "delhi": 0.8,
+    "mumbai": 1.0,
+    "bangkok": 0.75,
+    "bali": 0.7,
+    "istanbul": 0.85,
+    "dallas": 1.2,
+}
+
+COUNTRY_COST_INDEX = {
+    "india": 0.8,
+    "thailand": 0.75,
+    "indonesia": 0.7,
+    "vietnam": 0.65,
+    "france": 1.45,
+    "united states": 1.6,
+    "usa": 1.6,
+    "united kingdom": 1.75,
+    "uk": 1.75,
+    "japan": 1.45,
+    "singapore": 1.8,
+    "switzerland": 2.0,
+    "uae": 1.5,
+}
+
+
+def _destination_cost_index(state: AtlasState) -> float:
+    destination = (state.get("destination") or "").lower().strip()
+    if destination in CITY_COST_INDEX:
+        return CITY_COST_INDEX[destination]
+
+    destination_geo = state.get("structured_places", {}).get("destination_geo", {})
+    country = str(destination_geo.get("country", "")).lower().strip()
+    if country in COUNTRY_COST_INDEX:
+        return COUNTRY_COST_INDEX[country]
+
+    return 1.0
+
+
+def _style_hotel_base(style: str) -> float:
+    if style == "budget":
+        return 55.0
+    if style == "luxury":
+        return 260.0
+    return 130.0
+
+
+def _style_food_base(style: str) -> tuple[float, float]:
+    if style == "budget":
+        return 12.0, 18.0
+    if style == "luxury":
+        return 40.0, 75.0
+    return 20.0, 35.0
+
+
+def _style_activity_base(style: str) -> float:
+    if style == "budget":
+        return 10.0
+    if style == "luxury":
+        return 45.0
+    return 20.0
+
+
+def _style_transport_base(style: str) -> float:
+    if style == "budget":
+        return 8.0
+    if style == "luxury":
+        return 30.0
+    return 15.0
+
+
+def _is_lunch_item(item: dict) -> bool:
+    if item.get("type") != "restaurant":
+        return False
+    slot = str(item.get("slot", "")).lower()
+    return "lunch" in slot or slot == "12:00-13:30"
+
+
+def _is_dinner_item(item: dict) -> bool:
+    if item.get("type") != "restaurant":
+        return False
+    slot = str(item.get("slot", "")).lower()
+    return "dinner" in slot or slot == "19:00-20:30"
+
+
+def budget_node_factory(calculator_tool, currency_tool):
+    def budget_node(state: AtlasState) -> AtlasState:
+        days = state.get("duration_days", 3)
+        style = state.get("travel_style", "balanced")
+        index_value = _destination_cost_index(state)
+
+        hotel_per_night = _style_hotel_base(style) * index_value
+        lunch_base, dinner_base = _style_food_base(style)
+        lunch_cost = lunch_base * index_value
+        dinner_cost = dinner_base * index_value
+        activity_cost = _style_activity_base(style) * index_value
+        transport_cost = _style_transport_base(style) * index_value
+
+        day_plans = state.get("day_plans", [])
+        hotel_total = hotel_per_night * days
+
+        total_lunch = 0.0
+        total_dinner = 0.0
+        total_activity = 0.0
+        total_transport = 0.0
+
+        for day in day_plans:
+            items = day.get("items", [])
+
+            has_lunch = any(_is_lunch_item(i) for i in items)
+            has_dinner = any(_is_dinner_item(i) for i in items)
+            has_activity = any(i.get("type") == "activity" for i in items)
+
+            if has_lunch:
+                total_lunch += lunch_cost
+            if has_dinner:
+                total_dinner += dinner_cost
+            if has_activity:
+                total_activity += activity_cost
+
+            total_transport += transport_cost
+
+        total_cost = hotel_total + total_lunch + total_dinner + total_activity + total_transport
+        daily_budget = total_cost / max(days, 1)
+
+        budget_summary = (
+            f"Approx hotel cost: {hotel_total:.2f} USD\n"
+            f"Approx lunch total: {total_lunch:.2f} USD\n"
+            f"Approx dinner total: {total_dinner:.2f} USD\n"
+            f"Approx activities total: {total_activity:.2f} USD\n"
+            f"Approx local transport total: {total_transport:.2f} USD\n"
+            f"Approx total cost: {total_cost:.2f} USD\n"
+            f"Approx daily budget: {daily_budget:.2f} USD"
+        )
+
+        destination_geo = state.get("structured_places", {}).get("destination_geo", {})
+        country = str(destination_geo.get("country", "")).lower().strip()
+
+        try:
+            if country == "india":
+                converted = currency_tool.currency_converter_tool_list[0].invoke(
+                    {"amount": total_cost, "from_currency": "USD", "to_currency": "INR"}
+                )
+                budget_summary += f"\nApprox total cost in INR: {converted:.2f}"
+            elif country in {"france", "germany", "italy", "spain"}:
+                converted = currency_tool.currency_converter_tool_list[0].invoke(
+                    {"amount": total_cost, "from_currency": "USD", "to_currency": "EUR"}
+                )
+                budget_summary += f"\nApprox total cost in EUR: {converted:.2f}"
+            elif country == "japan":
+                converted = currency_tool.currency_converter_tool_list[0].invoke(
+                    {"amount": total_cost, "from_currency": "USD", "to_currency": "JPY"}
+                )
+                budget_summary += f"\nApprox total cost in JPY: {converted:.2f}"
+        except Exception:
+            pass
+
+        return {"budget": budget_summary}
+
+    return budget_node

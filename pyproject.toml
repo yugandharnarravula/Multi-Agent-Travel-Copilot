@@ -1,0 +1,21 @@
+[project]
+name = "Multi-Agent-Travel-Copilot"
+version = "0.1.0"
+description = "Multi-agent travel planning copilot built with LangGraph, FastAPI, and Streamlit."
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi",
+  "uvicorn",
+  "streamlit",
+  "requests",
+  "python-dotenv",
+  "pydantic",
+  "pyyaml",
+  "langgraph",
+  "langchain",
+  "langchain-core",
+  "langchain-openai",
+  "langchain-groq",
+  "langchain-google-community",
+  "langchain-tavily",
+]
