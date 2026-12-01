@@ -4,7 +4,8 @@ import logging
 import re
 import urllib.parse
 
-import requests
+from utils import cache
+from utils.http import HTTPLayerError, get_http
 
 logger = logging.getLogger(__name__)
 
@@ -110,32 +111,19 @@ class WikimediaClient:
             "srlimit": 1,
         }
         try:
-            response = requests.get(
-                self.search_url,
-                params=params,
-                headers=self.headers,
-                timeout=self.timeout,
-            )
-            response.raise_for_status()
-            data = response.json()
+            data = get_http().get_json(self.search_url, params=params, headers=self.headers)
             results = (data.get("query") or {}).get("search") or []
             if not results:
                 return None
             return results[0].get("title")
-        except requests.RequestException as exc:
+        except HTTPLayerError as exc:
             logger.warning("Wikimedia search failed for %s: %s", query, exc)
             return None
 
     def _fetch_summary_by_title(self, title: str) -> dict | None:
         try:
             encoded = urllib.parse.quote(title.replace(" ", "_"))
-            response = requests.get(
-                f"{self.summary_base_url}/{encoded}",
-                headers=self.headers,
-                timeout=self.timeout,
-            )
-            response.raise_for_status()
-            data = response.json()
+            data = get_http().get_json(f"{self.summary_base_url}/{encoded}", headers=self.headers)
             content_urls = data.get("content_urls", {})
             desktop = (content_urls.get("desktop") or {}).get("page")
             return {
@@ -144,7 +132,7 @@ class WikimediaClient:
                 "thumbnail": (data.get("thumbnail") or {}).get("source"),
                 "wikipedia_url": desktop,
             }
-        except requests.RequestException as exc:
+        except HTTPLayerError as exc:
             logger.warning("Wikimedia summary failed for %s: %s", title, exc)
             return None
 
@@ -154,9 +142,16 @@ class WikimediaClient:
             logger.warning("Skipping bad Wikimedia title candidate: %s", raw_title)
             return None
 
+        cached = cache.get("wikimedia", {"q": query})
+        if cached is not None:
+            return cached or None
+
         best_title = self._search_best_title(query)
         if not best_title:
             logger.warning("No Wikimedia search match for %s", query)
+            cache.put("wikimedia", {"q": query}, {})
             return None
 
-        return self._fetch_summary_by_title(best_title)
+        summary = self._fetch_summary_by_title(best_title)
+        cache.put("wikimedia", {"q": query}, summary or {})
+        return summary

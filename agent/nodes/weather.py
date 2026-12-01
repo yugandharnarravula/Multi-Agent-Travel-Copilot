@@ -35,19 +35,13 @@ def weather_node_factory(weather_tool):
         destination = state.get("destination", "the destination")
         trip_start_date = state.get("trip_start_date")
         days = max(1, int(state.get("duration_days", 3)))
+        warnings = list(state.get("warnings", []))
 
-        current_weather = weather_tool.weather_tool_list[0].invoke(destination)
+        current_weather = str(weather_tool.weather_tool_list[0].invoke(destination))
+        forecast = _trim_forecast_text(str(weather_tool.weather_tool_list[1].invoke(destination)), days)
 
-        # Try dict input first for duration-aware tools
-        try:
-            forecast = weather_tool.weather_tool_list[1].invoke({"location": destination, "days": days})
-        except Exception:
-            try:
-                forecast = weather_tool.weather_tool_list[1].invoke(destination)
-            except Exception:
-                forecast = f"Could not fetch forecast for {destination}."
-
-        forecast = _trim_forecast_text(str(forecast), days)
+        if "Could not fetch" in current_weather or "unavailable" in forecast.lower():
+            warnings.append(f"weather: forecast unavailable for {destination}; showing what is available")
 
         weather_text = f"{current_weather}\n\nForecast for {days} day(s):\n{forecast}"
 
@@ -67,6 +61,6 @@ def weather_node_factory(weather_tool):
             except ValueError:
                 pass
 
-        return {"weather": weather_text}
+        return {"weather": weather_text, "warnings": warnings}
 
     return weather_node

@@ -23,7 +23,7 @@ from tools.currency_tools import CurrencyConverterTool
 from tools.place_tools import PlaceSearchTool
 from tools.weather_tools import WeatherInfoTool
 from utils.geoapify_client import GeoapifyClient
-from utils.llm_factory import get_chat_model
+from utils.llm import get_role_model
 from utils.ors_client import ORSClient
 from utils.wikimedia_client import WikimediaClient
 
@@ -33,7 +33,9 @@ logger = logging.getLogger(__name__)
 class GraphBuilder:
     def __init__(self, model_provider: str = "groq") -> None:
         self.model_provider = model_provider
-        self.llm = get_chat_model(model_provider)
+        # Model per role (INTAKE_MODEL / STRUCTURE_MODEL / ... via env).
+        self.intake_llm = get_role_model("intake")
+        self.structure_llm = get_role_model("structure")
 
         self.place_tools = PlaceSearchTool()
         self.weather_tools = WeatherInfoTool()
@@ -44,10 +46,10 @@ class GraphBuilder:
         self.ors_client = ORSClient(os.getenv("OPENROUTESERVICE_API_KEY", ""))
         self.wiki_client = WikimediaClient()
 
-        self.intake = intake_node_factory(self.llm)
+        self.intake = intake_node_factory(self.intake_llm)
         self.clarify = clarify_node
         self.discovery = discovery_node_factory(self.place_tools)
-        self.structurer = structurer_node_factory(self.llm)
+        self.structurer = structurer_node_factory(self.structure_llm)
         self.geocode_and_cluster = geocode_and_cluster_node_factory(self.geo_client, self.ors_client)
         self.day_planner = day_planner_node_factory(self.ors_client)
         self.attraction_details = attraction_details_node_factory(self.wiki_client)

@@ -25,6 +25,9 @@ htmlcov/
 *.sqlite3
 *.db
 
+# On-disk HTTP/result cache
+.cache/
+
 # NOTE: benchmarks/results/*.json and evaluation/reports/ are intentionally
 # committed — they are the evidence for every number in the docs. The verbose
 # run logs are not.

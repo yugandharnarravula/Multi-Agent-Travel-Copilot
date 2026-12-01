@@ -18,6 +18,9 @@ dependencies = [
   "langchain-groq",
   "langchain-google-community",
   "langchain-tavily",
+  "langchain-anthropic",
+  "httpx",
+  "tenacity",
 ]
 
 [dependency-groups]

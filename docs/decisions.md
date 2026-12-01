@@ -2,6 +2,34 @@
 
 Short, dated records of non-obvious choices. Newest first.
 
+## 2026-12-01 — Phase 2
+
+### D12. Resilient HTTP layer is sync + thread-pool parallelism (not AsyncClient)
+The brief suggested a shared `httpx.AsyncClient`. The dominant cost is I/O-bound
+serial HTTP (geocoding ~18 places = ~64-94s). A sync `httpx.Client` behind
+`utils/http.py` (tenacity retries on 429/5xx/timeout only, per-host rate limit,
+per-host circuit breaker, typed errors) + a bounded thread pool in Phase 3
+delivers the same wall-clock win for I/O-bound work while keeping LangGraph
+nodes synchronous and the whole system easy to reason about and keep green. The
+tradeoff (threads vs async) is a deliberate risk/robustness choice.
+
+### D13. Parallelism measured by a controlled concurrency knob
+Phase 3 parallelizes via a thread pool whose max workers is set by
+`FANOUT_MAX_WORKERS`. Running the identical post-Phase-3 code at workers=1
+(sequential) vs workers=8 (parallel) isolates the parallelism speedup with
+every confounder held constant (same clients, same ORS fix, same cache state).
+The original `baseline_f54ea57.json` remains the true "day 0" starting point.
+
+### D14. On-disk TTL cache now, Redis-swappable later
+`utils/cache.py` memoizes idempotent lookups (geocode/weather/wiki/routes) to
+disk keyed by normalized args. Set `REDIS_URL` to swap it later. Benchmarks run
+with `CACHE_ENABLED=false` so cache state never flatters the latency numbers.
+
+### D15. LLM cost is reported from REAL tokens but UNVERIFIED rates
+`utils/llm/pricing.py` ships placeholder $/token rows marked `verified=False`.
+Token counts are measured; dollar cost is labelled "estimated (unverified
+rate)" everywhere until the owner fills verified prices. No fabricated prices.
+
 ## 2026-12-01 — Phase 1
 
 ### D8. Structured output via `with_structured_output(method="json_schema")`

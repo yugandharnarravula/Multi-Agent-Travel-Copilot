@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import logging
+
 from agent.state import AtlasState
+
+logger = logging.getLogger(__name__)
 
 CITY_COST_INDEX = {
     "new york city": 2.0,
@@ -149,6 +153,7 @@ def budget_node_factory(calculator_tool, currency_tool):
 
         destination_geo = state.get("structured_places", {}).get("destination_geo", {})
         country = str(destination_geo.get("country", "")).lower().strip()
+        warnings = list(state.get("warnings", []))
 
         try:
             if country == "india":
@@ -166,9 +171,10 @@ def budget_node_factory(calculator_tool, currency_tool):
                     {"amount": total_cost, "from_currency": "USD", "to_currency": "JPY"}
                 )
                 budget_summary += f"\nApprox total cost in JPY: {converted:.2f}"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("currency conversion failed: %s", exc)
+            warnings.append("budget: currency conversion unavailable; showing USD only")
 
-        return {"budget": budget_summary}
+        return {"budget": budget_summary, "warnings": warnings}
 
     return budget_node
