@@ -25,5 +25,7 @@ htmlcov/
 *.sqlite3
 *.db
 
-# NOTE: benchmarks/results/ and evaluation/reports/ are intentionally
-# committed — they are the evidence for every number in the docs.
+# NOTE: benchmarks/results/*.json and evaluation/reports/ are intentionally
+# committed — they are the evidence for every number in the docs. The verbose
+# run logs are not.
+benchmarks/results/*.log
