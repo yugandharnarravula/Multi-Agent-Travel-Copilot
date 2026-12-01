@@ -8,14 +8,14 @@ from langgraph.graph import END, START, StateGraph
 
 from agent.nodes.attraction_details import attraction_details_node_factory
 from agent.nodes.budget import budget_node_factory
+from agent.nodes.clarify import clarify_node
 from agent.nodes.critic import critic_node
 from agent.nodes.day_planner import day_planner_node_factory
 from agent.nodes.discovery import discovery_node_factory
 from agent.nodes.finalizer import finalizer_node
 from agent.nodes.geocode_and_cluster import geocode_and_cluster_node_factory
-from agent.nodes.planner import planner_node
+from agent.nodes.intake import intake_node_factory
 from agent.nodes.structurer import structurer_node_factory
-from agent.nodes.supervisor import supervisor_node
 from agent.nodes.weather import weather_node_factory
 from agent.state import AtlasState
 from tools.budget_tools import CalculatorTool
@@ -44,8 +44,8 @@ class GraphBuilder:
         self.ors_client = ORSClient(os.getenv("OPENROUTESERVICE_API_KEY", ""))
         self.wiki_client = WikimediaClient()
 
-        self.supervisor = supervisor_node
-        self.planner = planner_node
+        self.intake = intake_node_factory(self.llm)
+        self.clarify = clarify_node
         self.discovery = discovery_node_factory(self.place_tools)
         self.structurer = structurer_node_factory(self.llm)
         self.geocode_and_cluster = geocode_and_cluster_node_factory(self.geo_client, self.ors_client)
@@ -58,10 +58,9 @@ class GraphBuilder:
 
         self.graph: Any = None
 
-    def _route_after_supervisor(self, state: AtlasState) -> str:
-        return "planner"
-
-    def _route_after_planner(self, state: AtlasState) -> str:
+    def _route_after_intake(self, state: AtlasState) -> str:
+        if state.get("needs_clarification", False):
+            return "clarify"
         return "discovery"
 
     def _route_after_discovery(self, state: AtlasState) -> str:
@@ -98,8 +97,8 @@ class GraphBuilder:
             return self.graph
 
         graph_builder = StateGraph(AtlasState)
-        graph_builder.add_node("supervisor", self.supervisor)
-        graph_builder.add_node("planner", self.planner)
+        graph_builder.add_node("intake", self.intake)
+        graph_builder.add_node("clarify", self.clarify)
         graph_builder.add_node("discovery", self.discovery)
         graph_builder.add_node("structurer", self.structurer)
         graph_builder.add_node("geocode_and_cluster", self.geocode_and_cluster)
@@ -110,9 +109,11 @@ class GraphBuilder:
         graph_builder.add_node("critic", self.critic)
         graph_builder.add_node("finalizer", self.finalizer)
 
-        graph_builder.add_edge(START, "supervisor")
-        graph_builder.add_conditional_edges("supervisor", self._route_after_supervisor)
-        graph_builder.add_conditional_edges("planner", self._route_after_planner)
+        graph_builder.add_edge(START, "intake")
+        graph_builder.add_conditional_edges(
+            "intake", self._route_after_intake, {"clarify": "clarify", "discovery": "discovery"}
+        )
+        graph_builder.add_edge("clarify", END)
         graph_builder.add_conditional_edges("discovery", self._route_after_discovery)
         graph_builder.add_conditional_edges("structurer", self._route_after_structurer)
         graph_builder.add_conditional_edges("geocode_and_cluster", self._route_after_geocode)

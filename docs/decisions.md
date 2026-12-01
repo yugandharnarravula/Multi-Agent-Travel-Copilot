@@ -2,6 +2,37 @@
 
 Short, dated records of non-obvious choices. Newest first.
 
+## 2026-12-01 — Phase 1
+
+### D8. Structured output via `with_structured_output(method="json_schema")`
+Verified live that `gpt-oss-120b` on Groq supports json-schema structured
+output. The structurer now emits a validated `StructuredPlaces` object instead
+of "STRICT JSON + regex extract". A shared helper (`agent/structured_output.py`)
+does ONE repair retry that feeds the validation error back, and reports the
+repair count so we can track a schema-repair rate. The deterministic cleanup
+moved verbatim into the tested `agent/validators.py`.
+
+### D9. Intake agent replaces the keyword supervisor and regex planner
+A single `intake` LLM node parses the request into a typed `TripRequest`
+(including `missing_info` + a clarification question). Deterministic guards then
+enforce planability (destination present, 1..14 days) regardless of what the LLM
+says. The old regex `planner` is kept and used as a fallback when the LLM call
+fails (`intake_source` records which path ran, so Phase 4 can compare them). The
+keyword `supervisor` had no fallback value and was deleted (no dead code).
+
+### D10. Clarification is a real graph branch, not a guess
+`intake` routes to a terminal `clarify` node via a real conditional edge when
+the request isn't plannable. The API returns `needs_clarification=true` + a
+question (HTTP 200, additive fields) instead of inventing a destination. Route
+plan now honors the caller's `include_weather` / `include_budget` opt-outs.
+
+### D11. OpenRouteService base URL is deprecated (root cause of the 410s)
+The 410s seen in the baseline are ORS returning a "Deprecated HeiGIT API URL"
+page from `api.openrouteservice.org`. This is a real upstream break, not our
+bug. Fix deferred to Phase 2 (reliability/clients). For the Phase 3 before/after
+latency comparison the ORS behavior is held constant so it can't confound the
+parallelism number; if ORS is fixed, that is reported as a separate line item.
+
 ## 2026-12-01 — Phase 0
 
 ### D1. Work on `upgrade/production-agent`, never push to `main`

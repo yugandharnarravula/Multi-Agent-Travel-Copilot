@@ -50,6 +50,11 @@ def finalizer_node(state: AtlasState) -> AtlasState:
         "weather": state.get("weather", ""),
         "budget": state.get("budget", ""),
         "days": structured_days,
+        # Phase 1 additions (backward compatible — new keys only).
+        "warnings": list(state.get("warnings", [])),
+        "needs_clarification": False,
+        "clarification_question": None,
+        "prompt_versions": dict(state.get("prompt_versions", {})),
     }
 
     return {"final_payload": payload}

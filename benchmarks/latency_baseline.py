@@ -36,8 +36,8 @@ from benchmarks.requests_dataset import REQUESTS
 load_dotenv()
 
 NODE_ATTRS = [
-    "supervisor",
-    "planner",
+    "intake",
+    "clarify",
     "discovery",
     "structurer",
     "geocode_and_cluster",

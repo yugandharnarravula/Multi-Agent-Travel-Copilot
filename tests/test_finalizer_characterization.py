@@ -53,17 +53,16 @@ def _state() -> dict:
 
 def test_payload_top_level_keys() -> None:
     payload = finalizer_node(_state())["final_payload"]
-    assert set(payload) == {
-        "trip_title",
-        "destination",
-        "duration_days",
-        "weather",
-        "budget",
-        "days",
-    }
+    # Contract: these original keys must always be present (never renamed/removed).
+    original = {"trip_title", "destination", "duration_days", "weather", "budget", "days"}
+    assert original <= set(payload)
+    # Phase 1 additive keys (new fields are allowed, renames are not).
+    added = {"warnings", "needs_clarification", "clarification_question", "prompt_versions"}
+    assert added <= set(payload)
     assert payload["trip_title"] == "Paris Trip"
     assert payload["destination"] == "paris"
     assert payload["duration_days"] == 2
+    assert payload["needs_clarification"] is False
 
 
 def test_attraction_enriched_with_details() -> None:

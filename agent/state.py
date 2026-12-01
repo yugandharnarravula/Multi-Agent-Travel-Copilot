@@ -19,6 +19,15 @@ class AtlasState(TypedDict, total=False):
     include_budget: bool
     include_weather: bool
 
+    # Phase 1: intake / structured-output metadata (added, nothing renamed).
+    needs_clarification: bool
+    missing_info: list[str]
+    clarification_question: str | None
+    intake_source: str
+    schema_repairs: int
+    warnings: list[str]
+    prompt_versions: dict[str, str]
+
     attractions_raw: str
     restaurants_raw: str
     activities_raw: str

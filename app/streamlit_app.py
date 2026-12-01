@@ -158,9 +158,17 @@ def main() -> None:
         except Exception as exc:
             st.error(f"Unexpected error: {exc}")
 
-    if st.session_state.plan:
-        render_summary(st.session_state.plan)
-        render_days(st.session_state.plan)
+    plan = st.session_state.plan
+    if plan:
+        if plan.get("needs_clarification"):
+            st.info(plan.get("clarification_question") or "Could you share more details about your trip?")
+            for warning in plan.get("warnings", []):
+                st.warning(warning)
+        else:
+            for warning in plan.get("warnings", []):
+                st.warning(warning)
+            render_summary(plan)
+            render_days(plan)
 
 
 if __name__ == "__main__":
