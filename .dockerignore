@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.git/
+.github/
+.idea/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+benchmarks/results/
+evaluation/reports/
+docs/img/
+*.md
+tests/

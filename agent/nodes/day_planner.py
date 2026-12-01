@@ -116,10 +116,15 @@ def day_planner_node_factory(ors_client):
                 end = route_points[i + 1]
 
                 approx_distance_miles = 999.0
-                if start.get("lat") is not None and start.get("lon") is not None and end.get("lat") is not None and end.get("lon") is not None:
+                if (
+                    start.get("lat") is not None
+                    and start.get("lon") is not None
+                    and end.get("lat") is not None
+                    and end.get("lon") is not None
+                ):
                     lat_diff = abs(float(start["lat"]) - float(end["lat"]))
                     lon_diff = abs(float(start["lon"]) - float(end["lon"]))
-                    approx_distance_miles = ((lat_diff ** 2 + lon_diff ** 2) ** 0.5) * 69
+                    approx_distance_miles = ((lat_diff**2 + lon_diff**2) ** 0.5) * 69
 
                 profile = _choose_route_profile(approx_distance_miles)
 

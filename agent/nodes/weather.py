@@ -40,9 +40,7 @@ def weather_node_factory(weather_tool):
 
         # Try dict input first for duration-aware tools
         try:
-            forecast = weather_tool.weather_tool_list[1].invoke(
-                {"location": destination, "days": days}
-            )
+            forecast = weather_tool.weather_tool_list[1].invoke({"location": destination, "days": days})
         except Exception:
             try:
                 forecast = weather_tool.weather_tool_list[1].invoke(destination)

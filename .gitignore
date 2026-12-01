@@ -16,3 +16,14 @@ __pycache__/
 *.pyc
 .DS_Store
 .ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local SQLite (feedback/runs) — added in later phases
+*.sqlite3
+*.db
+
+# NOTE: benchmarks/results/ and evaluation/reports/ are intentionally
+# committed — they are the evidence for every number in the docs.

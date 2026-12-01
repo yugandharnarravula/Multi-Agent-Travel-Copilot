@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import os
+from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
@@ -55,7 +56,7 @@ class GraphBuilder:
         self.critic = critic_node
         self.finalizer = finalizer_node
 
-        self.graph = None
+        self.graph: Any = None
 
     def _route_after_supervisor(self, state: AtlasState) -> str:
         return "planner"

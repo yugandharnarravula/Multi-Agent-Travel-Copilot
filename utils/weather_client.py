@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 import requests
 
@@ -13,9 +13,9 @@ class WeatherForecastTool:
         self.base_url = "https://api.openweathermap.org/data/2.5"
         self.timeout = timeout
 
-    def _make_request(self, endpoint: str, place: str, extra_params: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    def _make_request(self, endpoint: str, place: str, extra_params: dict[str, Any] | None = None) -> dict[str, Any]:
         url = f"{self.base_url}/{endpoint}"
-        params: Dict[str, Any] = {"q": place, "appid": self.api_key, "units": "metric"}
+        params: dict[str, Any] = {"q": place, "appid": self.api_key, "units": "metric"}
         if extra_params:
             params.update(extra_params)
         try:
@@ -25,8 +25,8 @@ class WeatherForecastTool:
         except requests.RequestException:
             return {}
 
-    def get_current_weather(self, place: str) -> Dict[str, Any]:
+    def get_current_weather(self, place: str) -> dict[str, Any]:
         return self._make_request("weather", place)
 
-    def get_forecast_weather(self, place: str, count: int = 10) -> Dict[str, Any]:
+    def get_forecast_weather(self, place: str, count: int = 10) -> dict[str, Any]:
         return self._make_request("forecast", place, {"cnt": count})

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from typing import Any, List
+from typing import Any
 
 from langchain.tools import tool
 
@@ -16,9 +16,10 @@ class CurrencyConverterTool:
         self.currency_service = CurrencyConverter(self.api_key)
         self.currency_converter_tool_list = self._setup_tools()
 
-    def _setup_tools(self) -> List[Any]:
+    def _setup_tools(self) -> list[Any]:
         @tool
         def convert_currency(amount: float, from_currency: str, to_currency: str) -> float:
             """Convert an amount from one currency to another."""
             return float(self.currency_service.convert(amount, from_currency.upper(), to_currency.upper()))
+
         return [convert_currency]

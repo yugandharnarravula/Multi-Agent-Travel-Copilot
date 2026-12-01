@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 import requests
 
@@ -12,7 +12,7 @@ class CurrencyConverter:
         self.base_url = f"https://v6.exchangerate-api.com/v6/{api_key}"
         self.timeout = timeout
 
-    def _fetch_rates(self, base_currency: str) -> Dict[str, Any]:
+    def _fetch_rates(self, base_currency: str) -> dict[str, Any]:
         url = f"{self.base_url}/latest/{base_currency.upper()}"
         try:
             response = requests.get(url, timeout=self.timeout)

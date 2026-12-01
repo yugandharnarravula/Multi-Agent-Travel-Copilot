@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from typing import Any, List
+from typing import Any
 
 from langchain.tools import tool
 
@@ -16,7 +16,7 @@ class WeatherInfoTool:
         self.weather_service = WeatherForecastTool(self.api_key)
         self.weather_tool_list = self._setup_tools()
 
-    def _setup_tools(self) -> List[Any]:
+    def _setup_tools(self) -> list[Any]:
         @tool
         def get_current_weather(city: str) -> str:
             """Get the current weather for a given city."""

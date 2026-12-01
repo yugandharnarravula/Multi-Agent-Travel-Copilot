@@ -5,10 +5,9 @@ from datetime import datetime
 
 from agent.state import AtlasState
 
-
 MONTH_PATTERN = r"(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)"
 DATE_PATTERNS = [
-    rf"\b\d{{4}}-\d{{2}}-\d{{2}}\b",
+    r"\b\d{4}-\d{2}-\d{2}\b",
     rf"\b{MONTH_PATTERN}\s+\d{{1,2}}(?:,\s*\d{{4}})?\b",
     rf"\b\d{{1,2}}\s+{MONTH_PATTERN}(?:\s+\d{{4}})?\b",
 ]
@@ -42,7 +41,9 @@ def _cleanup_destination(text: str) -> str:
     text = re.sub(r"\bwith\b.*$", "", text, flags=re.IGNORECASE).strip()
     text = re.sub(r"\bfor\b.*$", "", text, flags=re.IGNORECASE).strip()
 
-    text = re.sub(r"\b(luxury|budget|balanced|adventure|family|solo|couple|friends|business)\b", "", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"\b(luxury|budget|balanced|adventure|family|solo|couple|friends|business)\b", "", text, flags=re.IGNORECASE
+    )
     text = re.sub(r"\s+", " ", text).strip(" ,.-")
     return text
 
@@ -102,7 +103,11 @@ def planner_node(state: AtlasState) -> AtlasState:
     elif "business" in query_lower:
         group_type = "business"
 
-    goals = [k for k in ["food", "nightlife", "beaches", "culture", "adventure", "shopping", "relaxation"] if k in query_lower]
+    goals = [
+        k
+        for k in ["food", "nightlife", "beaches", "culture", "adventure", "shopping", "relaxation"]
+        if k in query_lower
+    ]
 
     return {
         "destination": destination,

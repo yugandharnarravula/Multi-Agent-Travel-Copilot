@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from agent.state import AtlasState
 
-
 CITY_COST_INDEX = {
     "new york city": 2.0,
     "new york": 2.0,

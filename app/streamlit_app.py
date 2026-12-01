@@ -56,14 +56,12 @@ def render_summary(plan: dict) -> None:
     st.header(plan.get("destination", "Trip").title())
 
     c1, c2 = st.columns(2)
-    with c1:
-        with st.container(border=True):
-            st.markdown("**Weather**")
-            st.write(plan.get("weather") or "Not available.")
-    with c2:
-        with st.container(border=True):
-            st.markdown("**Budget**")
-            st.write(plan.get("budget") or "Not available.")
+    with c1, st.container(border=True):
+        st.markdown("**Weather**")
+        st.write(plan.get("weather") or "Not available.")
+    with c2, st.container(border=True):
+        st.markdown("**Budget**")
+        st.write(plan.get("budget") or "Not available.")
 
 
 def render_attraction_details() -> None:
@@ -120,13 +118,12 @@ def render_days(plan: dict) -> None:
                         st.caption(item["summary"])
 
                 with top_right:
-                    if item["type"] == "attraction":
-                        if st.button(
-                            "Details",
-                            key=f"details_{selected['day']}_{item['name']}",
-                            use_container_width=True,
-                        ):
-                            st.session_state.selected_attraction = item
+                    if item["type"] == "attraction" and st.button(
+                        "Details",
+                        key=f"details_{selected['day']}_{item['name']}",
+                        use_container_width=True,
+                    ):
+                        st.session_state.selected_attraction = item
 
                 if item.get("google_maps_url"):
                     st.link_button("Open in Google Maps", item["google_maps_url"])

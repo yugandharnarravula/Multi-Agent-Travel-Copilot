@@ -55,7 +55,7 @@ class WikimediaClient:
             changed = False
             for prefix in prefixes:
                 if lowered.startswith(prefix):
-                    cleaned = cleaned[len(prefix):].strip()
+                    cleaned = cleaned[len(prefix) :].strip()
                     lowered = cleaned.lower()
                     changed = True
 
@@ -118,7 +118,7 @@ class WikimediaClient:
             )
             response.raise_for_status()
             data = response.json()
-            results = ((data.get("query") or {}).get("search") or [])
+            results = (data.get("query") or {}).get("search") or []
             if not results:
                 return None
             return results[0].get("title")

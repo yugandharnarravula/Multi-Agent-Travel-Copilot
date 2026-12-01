@@ -74,4 +74,4 @@ async def query_travel_agent(query: QueryRequest):
         return output.get("final_payload", {})
     except Exception as exc:
         logger.exception("Failed to process query: %s", exc)
-        raise HTTPException(status_code=500, detail="Internal server error while processing query.")
+        raise HTTPException(status_code=500, detail="Internal server error while processing query.") from exc

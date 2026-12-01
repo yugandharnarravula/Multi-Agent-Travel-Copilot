@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, List
+from typing import Any
 
 from langchain.tools import tool
 
@@ -12,14 +12,14 @@ class CalculatorTool:
         self.calculator = Calculator()
         self.calculator_tool_list = self._setup_tools()
 
-    def _setup_tools(self) -> List[Any]:
+    def _setup_tools(self) -> list[Any]:
         @tool
         def estimate_total_hotel_cost(price_per_night: float, total_days: int) -> float:
             """Estimate total hotel cost based on nightly rate and number of days."""
             return float(self.calculator.multiply(price_per_night, total_days))
 
         @tool
-        def calculate_total_expense(costs: List[float]) -> float:
+        def calculate_total_expense(costs: list[float]) -> float:
             """Calculate the total expense from a list of individual costs."""
             return float(self.calculator.calculate_total_from_list(costs))
 

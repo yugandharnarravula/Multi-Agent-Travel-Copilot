@@ -7,7 +7,6 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from agent.state import AtlasState
 
-
 SYSTEM_PROMPT = """
 You extract CLEAN TRAVEL ENTITIES from messy travel search text.
 
@@ -136,7 +135,7 @@ def _clean_name(name: str) -> str:
     lowered = name.lower()
     for prefix in prefixes:
         if lowered.startswith(prefix):
-            name = name[len(prefix):].strip()
+            name = name[len(prefix) :].strip()
             lowered = name.lower()
 
     name = name.strip(" .,:;()[]{}-")
@@ -160,10 +159,7 @@ def _is_bad_name(name: str) -> bool:
         return True
     if re.search(r"\d{4,}", name):
         return True
-    if re.search(r"[.!?]", name):
-        return True
-
-    return False
+    return bool(re.search(r"[.!?]", name))
 
 
 def _clean_summary(summary: str) -> str:
@@ -174,8 +170,8 @@ def _clean_summary(summary: str) -> str:
 
 
 def _clean_rows(rows, kind: str):
-    out = []
-    seen = set()
+    out: list[dict] = []
+    seen: set[str] = set()
 
     if not isinstance(rows, list):
         return out

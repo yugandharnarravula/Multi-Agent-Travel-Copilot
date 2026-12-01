@@ -5,7 +5,6 @@ import urllib.parse
 
 from agent.state import AtlasState
 
-
 STRICT_GENERIC_RESULT_TYPES = {
     "city",
     "country",
@@ -76,10 +75,7 @@ def _is_place_like_result(result_type: str | None, item_type: str) -> bool:
         return False
 
     # restaurants should be stricter
-    if item_type == "restaurant" and result_type in SOFT_GENERIC_RESULT_TYPES:
-        return False
-
-    return True
+    return not (item_type == "restaurant" and result_type in SOFT_GENERIC_RESULT_TYPES)
 
 
 def _enrich_entity_list(items: list[dict], destination: str, destination_geo: dict | None, geo_client, item_type: str):
@@ -89,7 +85,7 @@ def _enrich_entity_list(items: list[dict], destination: str, destination_geo: di
     dest_lon = None
     radius_km = 60.0
 
-    if _valid_geo(destination_geo):
+    if destination_geo is not None and _valid_geo(destination_geo):
         dest_lat = float(destination_geo["lat"])
         dest_lon = float(destination_geo["lon"])
         radius_km = _radius_for_destination(destination_geo.get("result_type"))
@@ -113,7 +109,7 @@ def _enrich_entity_list(items: list[dict], destination: str, destination_geo: di
             lat = float(geo["lat"])
             lon = float(geo["lon"])
 
-            if dest_lat is None or _haversine_km(dest_lat, dest_lon, lat, lon) <= radius_km:
+            if dest_lat is None or dest_lon is None or _haversine_km(dest_lat, dest_lon, lat, lon) <= radius_km:
                 row["lat"] = lat
                 row["lon"] = lon
                 row["resolved"] = True
@@ -133,9 +129,15 @@ def geocode_and_cluster_node_factory(geo_client, ors_client):
 
         destination_geo = geo_client.geocode_place(destination)
 
-        attractions = _enrich_entity_list(structured.get("attractions", []), destination, destination_geo, geo_client, "attraction")
-        restaurants = _enrich_entity_list(structured.get("restaurants", []), destination, destination_geo, geo_client, "restaurant")
-        activities = _enrich_entity_list(structured.get("activities", []), destination, destination_geo, geo_client, "activity")
+        attractions = _enrich_entity_list(
+            structured.get("attractions", []), destination, destination_geo, geo_client, "attraction"
+        )
+        restaurants = _enrich_entity_list(
+            structured.get("restaurants", []), destination, destination_geo, geo_client, "restaurant"
+        )
+        activities = _enrich_entity_list(
+            structured.get("activities", []), destination, destination_geo, geo_client, "activity"
+        )
 
         for src, enriched in [(structured.get("restaurants", []), restaurants)]:
             by_name = {x["name"]: x for x in src}
