@@ -44,11 +44,14 @@ class ORSClient:
         }
         try:
             resp = get_http().request("POST", url, headers=headers, json=payload)
+            data = resp.json()
         except HTTPLayerError as exc:
             logger.warning("ORS directions failed profile=%s: %s", profile, exc)
             return None
+        except ValueError as exc:  # malformed JSON
+            logger.warning("ORS returned non-JSON profile=%s: %s", profile, exc)
+            return None
 
-        data = resp.json()
         data["_profile_used"] = profile
         cache.put("ors", cache_key, data)
         return data

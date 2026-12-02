@@ -2,6 +2,29 @@
 
 Short, dated records of non-obvious choices. Newest first.
 
+## 2026-12-02 — Phase 7
+
+### D24. Security posture
+- SSRF guard (`utils/security.assert_public_url`) blocks private/loopback/
+  link-local/reserved hosts; wired into the HTTP layer behind `SSRF_GUARD`
+  (off by default since built-in clients hit fixed public hosts; on for any
+  untrusted-URL fetch).
+- Untrusted search output is injection-sanitized (`strip_injection`) in the
+  discovery node before it reaches the structurer LLM.
+- Malformed JSON now surfaces as a typed `MalformedResponseError` so clients
+  degrade instead of raising `JSONDecodeError`.
+- `pip-audit` runs in CI. `filelock` bumped to patch its CVEs. **pillow 12.3.0
+  has open CVEs fixed only in 13.0.0, which requires Python ≥3.11**; the project
+  targets 3.10, so this is an accepted, documented limitation — bump to Python
+  3.11 to patch (pillow arrives transitively via streamlit/torch; we never
+  process untrusted images). CI `pip-audit` is a warning, not a hard gate, for
+  this reason.
+
+### D25. Coverage gate at 80%
+`agent/ tools/ utils/` coverage is 83%; CI fails under 80%. Client happy-paths
++ failure injection (429/5xx/timeout/malformed/empty) are covered with respx so
+the resilience code is exercised without network.
+
 ## 2026-12-01 — Phase 5
 
 ### D20. Observability at choke points, not everywhere

@@ -13,6 +13,7 @@ from functools import partial
 from agent.state import AtlasState
 from tools.place_tools import UNAVAILABLE_PREFIX
 from utils.parallel import run_all
+from utils.security import strip_injection
 
 
 def discovery_node_factory(place_tool):
@@ -21,9 +22,10 @@ def discovery_node_factory(place_tool):
     def discovery_node(state: AtlasState) -> AtlasState:
         destination = state.get("destination", "the destination")
 
-        # The four searches are independent -> run them concurrently.
+        # The four searches are independent -> run them concurrently. Search
+        # output is untrusted; sanitize it before it reaches the structurer LLM.
         def _search(tool) -> str:
-            return tool.invoke({"place": destination})
+            return strip_injection(str(tool.invoke({"place": destination})))
 
         thunks: list[Callable[[], str]] = [partial(_search, t) for t in tools]
         attractions_raw, restaurants_raw, activities_raw, transportation = run_all(thunks)

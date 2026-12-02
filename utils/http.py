@@ -15,6 +15,7 @@ synchronous and easy to reason about. See docs/decisions.md.
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 from dataclasses import dataclass, field
@@ -58,6 +59,10 @@ class ClientRequestError(HTTPLayerError):
 
 class CircuitOpenError(HTTPLayerError):
     """The circuit breaker for this host is open; request short-circuited."""
+
+
+class MalformedResponseError(HTTPLayerError):
+    """Response body was not valid JSON."""
 
 
 # ---- circuit breaker ----
@@ -171,6 +176,13 @@ class ResilientHTTP:
         """
         from utils.observability import TOOL_CALLS, TOOL_LATENCY, span
 
+        # Optional SSRF guard for untrusted URLs (off by default; the built-in
+        # clients target fixed public hosts). Enable with SSRF_GUARD=true.
+        if os.getenv("SSRF_GUARD", "false").lower() in {"1", "true", "yes"}:
+            from utils.security import assert_public_url
+
+            assert_public_url(url)
+
         host = _host_of(url)
         breaker = self._breaker(host)
         if not breaker.allow():
@@ -221,7 +233,11 @@ class ResilientHTTP:
         return resp
 
     def get_json(self, url: str, **kwargs) -> dict:
-        return self.request("GET", url, **kwargs).json()
+        resp = self.request("GET", url, **kwargs)
+        try:
+            return resp.json()
+        except ValueError as exc:  # includes json.JSONDecodeError
+            raise MalformedResponseError(f"non-JSON body from {_host_of(url)}") from exc
 
     def close(self) -> None:
         self._client.close()

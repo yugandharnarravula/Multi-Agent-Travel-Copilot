@@ -18,6 +18,12 @@ install: ## Sync runtime + dev dependencies into .venv
 test: ## Run unit tests (no live API calls)
 	$(PYTEST) -m "not live"
 
+cov: ## Run tests with coverage (fails under 80% on agent/tools/utils)
+	$(PYTEST) -m "not live" --cov=agent --cov=tools --cov=utils --cov-report=term-missing --cov-fail-under=80
+
+audit: ## Scan dependencies for known vulnerabilities
+	.venv/bin/pip-audit || true
+
 test-live: ## Run every test including live API calls (needs keys)
 	$(PYTEST)
 

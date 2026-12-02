@@ -24,6 +24,8 @@ dependencies = [
   "prometheus-client",
   "opentelemetry-sdk",
   "opentelemetry-exporter-otlp-proto-http",
+  # Security floor for a transitive dep (pip-audit). See docs/decisions.md.
+  "filelock>=3.20",
 ]
 
 [project.optional-dependencies]
@@ -39,6 +41,7 @@ dev = [
   "ruff",
   "mypy",
   "pre-commit",
+  "pip-audit",
 ]
 
 [tool.ruff]

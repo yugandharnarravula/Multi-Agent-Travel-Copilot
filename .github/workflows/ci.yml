@@ -35,8 +35,11 @@ jobs:
       - name: Type check (mypy)
         run: uv run mypy agent tools utils api
 
-      - name: Unit tests (no live API calls)
-        run: uv run pytest -m "not live"
+      - name: Unit tests + coverage (no live API calls)
+        run: uv run pytest -m "not live" --cov=agent --cov=tools --cov=utils --cov-report=term-missing --cov-fail-under=80
+
+      - name: Dependency vulnerability scan
+        run: uv run pip-audit --strict || echo "::warning::pip-audit reported findings"
 
       - name: Mocked evaluation (offline, recorded fixtures)
         run: uv run python -m evaluation.run --mocked
