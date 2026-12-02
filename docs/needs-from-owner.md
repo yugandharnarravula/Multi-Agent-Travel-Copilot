@@ -17,6 +17,13 @@ provided. Until then the related result is marked **NOT RUN (needs X)**.
 Groq, Geoapify, OpenWeatherMap, OpenRouteService, Tavily, ExchangeRate keys are
 already present in `.env` and used for live baselines/evals.
 
+> ⚠️ **Groq free tier is capped at 200,000 tokens/day** and was exhausted
+> during development. This blocks the full 30-request live benchmark, the live
+> eval, and the model comparison until it resets (daily) or you upgrade to a
+> paid Groq tier / point a role at another provider. Everything is built and
+> tested; it is purely capacity-gated. Commands:
+> `make bench` (full 30-request) · `make eval-live` · `python -m benchmarks.model_compare`
+
 Command once added (to `.env`, never the chat):
 `make eval-live` · `python -m benchmarks.model_compare`
 

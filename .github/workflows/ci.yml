@@ -38,6 +38,13 @@ jobs:
       - name: Unit tests (no live API calls)
         run: uv run pytest -m "not live"
 
-      # Mocked evaluation is wired in Phase 4 once evaluation/ and its
-      # recorded fixtures exist. Until then this step is intentionally absent
-      # rather than a no-op that would give false confidence.
+      - name: Mocked evaluation (offline, recorded fixtures)
+        run: uv run python -m evaluation.run --mocked
+
+      - name: Upload eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: evaluation/reports/
+          if-no-files-found: ignore

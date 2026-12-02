@@ -58,6 +58,7 @@ def finalizer_node(state: AtlasState) -> AtlasState:
         # Phase 3 additions.
         "critique_scores": dict(state.get("critique_scores", {})),
         "revisions": int(state.get("revision", 0)),
+        "schema_repairs": int(state.get("schema_repairs", 0)),
     }
 
     return {"final_payload": payload}

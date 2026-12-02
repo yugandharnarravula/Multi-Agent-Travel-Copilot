@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 _KNOWN_PROVIDERS = {"groq", "openai", "anthropic", "openrouter", "ollama", "vllm"}
 
-ROLES = ("intake", "structure", "plan", "critic")
+ROLES = ("intake", "structure", "plan", "critic", "judge")
 
 _DEFAULT_MODEL = {
     "groq": "openai/gpt-oss-120b",

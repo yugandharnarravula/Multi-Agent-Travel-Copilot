@@ -32,6 +32,7 @@ def test_active_versions_snapshot() -> None:
         "structure": "structure_v1",
         "plan": "plan_v1",
         "critic": "critic_v1",
+        "judge": "judge_v1",
     }
 
 

@@ -1,0 +1,18 @@
+# Evaluation configuration. Override with --config or individual CLI flags.
+scenarios: evaluation/scenarios_v1.jsonl
+out_dir: evaluation/reports
+seed: 7
+
+# Model per role (empty -> use env / provider defaults).
+models:
+  intake: ""
+  structure: ""
+  critic: ""
+  judge: ""
+
+# Judge uses a cheaper model at temperature 0 for calibrated scoring.
+judge_provider: groq
+
+# Cap concurrency so live eval stays polite to rate-limited APIs.
+fanout_max_workers: 8
+cache_enabled: true  # eval may cache; benchmarks do not

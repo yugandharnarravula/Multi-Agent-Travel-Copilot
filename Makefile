@@ -32,10 +32,17 @@ types: ## Static type-check with mypy
 	$(MYPY) agent tools utils api
 
 eval: ## Run the mocked evaluation suite (no keys required)
-	$(PY) -m evaluation.run --config configs/default.yaml --mocked
+	$(PY) -m evaluation.run --mocked
+
+eval-live: ## Run the live evaluation against real APIs (needs keys)
+	$(PY) -m evaluation.run --config configs/default.yaml
 
 bench: ## Run the latency benchmark against the current code
 	$(PY) -m benchmarks.latency_baseline
+
+bench-fanout: ## Measure the geocoding parallelism speedup (no LLM tokens)
+	rm -rf .cache; CACHE_ENABLED=false $(PY) -m benchmarks.geocode_fanout --workers 1 --trials 2
+	rm -rf .cache; CACHE_ENABLED=false $(PY) -m benchmarks.geocode_fanout --workers 8 --trials 3
 
 run: ## Run API (uvicorn) locally
 	$(PY) -m uvicorn api.main:app --reload

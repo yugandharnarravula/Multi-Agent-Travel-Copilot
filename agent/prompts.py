@@ -21,6 +21,7 @@ ACTIVE: dict[str, str] = {
     "structure": "structure_v1",
     "plan": "plan_v1",
     "critic": "critic_v1",
+    "judge": "judge_v1",
 }
 
 

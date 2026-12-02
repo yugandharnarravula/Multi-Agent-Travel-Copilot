@@ -26,5 +26,6 @@ def clarify_node(state: AtlasState) -> AtlasState:
         "clarification_question": question,
         "missing_info": list(state.get("missing_info", [])),
         "prompt_versions": dict(state.get("prompt_versions", {})),
+        "schema_repairs": int(state.get("schema_repairs", 0)),
     }
     return {"final_payload": payload}

@@ -28,6 +28,11 @@ htmlcov/
 # On-disk HTTP/result cache
 .cache/
 
+# Timestamped eval runtime outputs (a stable sample is committed under
+# evaluation/reports/sample_mocked/; live reports are committed explicitly).
+evaluation/reports/mock_*
+evaluation/reports/live_*
+
 # NOTE: benchmarks/results/*.json and evaluation/reports/ are intentionally
 # committed — they are the evidence for every number in the docs. The verbose
 # run logs are not.
