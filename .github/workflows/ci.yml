@@ -41,6 +41,9 @@ jobs:
       - name: Dependency vulnerability scan
         run: uv run pip-audit --strict || echo "::warning::pip-audit reported findings"
 
+      - name: README numbers match committed reports
+        run: uv run python scripts/check_readme_numbers.py
+
       - name: Mocked evaluation (offline, recorded fixtures)
         run: uv run python -m evaluation.run --mocked
 
