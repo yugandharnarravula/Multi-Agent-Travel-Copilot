@@ -1,0 +1,24 @@
+# Self-hosted open model via Ollama (CPU works; GPU faster).
+# Usage:
+#   docker compose -f docker-compose.selfhosted.yml up -d
+#   docker exec -it $(docker ps -qf name=ollama) ollama pull llama3.2:3b
+# Then point a role at it, e.g.:
+#   STRUCTURE_PROVIDER=ollama STRUCTURE_MODEL=llama3.2:3b make run
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    # For NVIDIA GPU, uncomment:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  ollama-models:

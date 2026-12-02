@@ -17,8 +17,17 @@ from agent.prompts import load as load_prompt
 from agent.schemas import StructuredPlaces
 from agent.state import AtlasState
 from agent.structured_output import structured_invoke
+from utils import embeddings
 
 logger = logging.getLogger(__name__)
+
+
+def _semantic_dedupe(rows: list[dict]) -> list[dict]:
+    """Merge near-duplicate names via HF embeddings (no-op unless enabled)."""
+    if not embeddings.enabled() or len(rows) < 2:
+        return rows
+    keep = set(embeddings.dedupe_indices([r["name"] for r in rows]))
+    return [r for i, r in enumerate(rows) if i in keep]
 
 
 def _to_rows(places) -> list[dict]:
@@ -72,9 +81,9 @@ Raw activities text:
         else:
             places: StructuredPlaces = result.value  # type: ignore[assignment]
             cleaned = {
-                "attractions": validators.clean_rows(_to_rows(places.attractions), "attraction")[:20],
-                "restaurants": validators.clean_rows(_to_rows(places.restaurants), "restaurant")[:20],
-                "activities": validators.clean_rows(_to_rows(places.activities), "activity")[:12],
+                "attractions": _semantic_dedupe(validators.clean_rows(_to_rows(places.attractions), "attraction"))[:20],
+                "restaurants": _semantic_dedupe(validators.clean_rows(_to_rows(places.restaurants), "restaurant"))[:20],
+                "activities": _semantic_dedupe(validators.clean_rows(_to_rows(places.activities), "activity"))[:12],
             }
 
         prompt_versions = dict(state.get("prompt_versions", {}))

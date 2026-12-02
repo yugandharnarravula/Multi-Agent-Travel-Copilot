@@ -26,6 +26,10 @@ dependencies = [
   "opentelemetry-exporter-otlp-proto-http",
 ]
 
+[project.optional-dependencies]
+# Hugging Face semantic de-duplication (sentence-transformers pulls torch).
+hf = ["sentence-transformers"]
+
 [dependency-groups]
 dev = [
   "pytest>=8",
