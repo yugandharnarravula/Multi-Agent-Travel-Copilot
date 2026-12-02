@@ -1,0 +1,14 @@
+{
+  "git_sha": "e04aa48",
+  "timestamp_utc": "2026-12-02T01:33:30.049062+00:00",
+  "workers": 8,
+  "n_places": 18,
+  "trials": [
+    11.497,
+    10.038,
+    7.694
+  ],
+  "median_s": 10.038,
+  "resolved_median": 18,
+  "cache_enabled": false
+}

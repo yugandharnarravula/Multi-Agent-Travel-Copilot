@@ -165,7 +165,9 @@ def _run_one_sync(graph: Any, req: dict[str, Any]) -> dict[str, Any]:
 def _record(req: dict[str, Any], payload: dict[str, Any], error: str | None, total: float) -> dict[str, Any]:
     resolved, place_total = _count_resolved(payload)
     days_produced = len(payload.get("days", []))
-    success = error is None and days_produced > 0
+    # A plan is only a success if it has real, geocoded content — an empty
+    # skeleton (e.g. from a rate-limited upstream) does NOT count.
+    success = error is None and days_produced > 0 and resolved > 0
     return {
         "question": req["question"],
         "duration_days": req["duration_days"],
