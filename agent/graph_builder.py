@@ -30,6 +30,18 @@ from utils.wikimedia_client import WikimediaClient
 logger = logging.getLogger(__name__)
 
 
+def _instrument(name: str, fn):
+    """Wrap a node with a span + latency histogram (observability)."""
+
+    def wrapped(state: AtlasState) -> AtlasState:
+        from utils.observability import NODE_LATENCY, span
+
+        with span(f"node.{name}"), NODE_LATENCY.labels(node=name).time():
+            return fn(state)
+
+    return wrapped
+
+
 class GraphBuilder:
     def __init__(self, model_provider: str = "groq") -> None:
         self.model_provider = model_provider
@@ -104,17 +116,20 @@ class GraphBuilder:
             return self.graph
 
         graph_builder = StateGraph(AtlasState)
-        graph_builder.add_node("intake", self.intake)
-        graph_builder.add_node("clarify", self.clarify)
-        graph_builder.add_node("discovery", self.discovery)
-        graph_builder.add_node("structurer", self.structurer)
-        graph_builder.add_node("geocode_and_cluster", self.geocode_and_cluster)
-        graph_builder.add_node("day_planner", self.day_planner)
-        graph_builder.add_node("attraction_details", self.attraction_details)
-        graph_builder.add_node("weather", self.weather)
-        graph_builder.add_node("budget", self.budget)
-        graph_builder.add_node("critic", self.critic)
-        graph_builder.add_node("finalizer", self.finalizer)
+        for name in [
+            "intake",
+            "clarify",
+            "discovery",
+            "structurer",
+            "geocode_and_cluster",
+            "day_planner",
+            "attraction_details",
+            "weather",
+            "budget",
+            "critic",
+            "finalizer",
+        ]:
+            graph_builder.add_node(name, _instrument(name, getattr(self, name)))
 
         graph_builder.add_edge(START, "intake")
         graph_builder.add_conditional_edges(

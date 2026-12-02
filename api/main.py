@@ -19,15 +19,26 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from agent.graph_builder import GraphBuilder
+from tools import store
 from utils.http import get_http
 from utils.logging_config import configure_logging
+from utils.observability import (
+    REGISTRY,
+    REQUEST_LATENCY,
+    REQUESTS,
+    current_trace_id,
+    init_observability,
+    span,
+)
 
 load_dotenv()
 configure_logging()
+init_observability()
 logger = logging.getLogger("atlas_api")
 
 MODEL_PROVIDER = os.getenv("MODEL_PROVIDER", "groq")
@@ -47,10 +58,18 @@ class QueryRequest(BaseModel):
     include_weather: bool = True
 
 
+class FeedbackRequest(BaseModel):
+    trace_id: str = Field(..., min_length=1, max_length=64)
+    rating: int = Field(..., ge=-1, le=1, description="-1 down, 0 neutral, 1 up")
+    comment: str = Field(default="", max_length=2000)
+    issue_type: str = Field(default="", max_length=60)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     builder = GraphBuilder(model_provider=MODEL_PROVIDER)
     app.state.graph = builder()
+    store.init_db()
     logger.info("startup complete", extra={"model_provider": MODEL_PROVIDER})
     try:
         yield
@@ -90,17 +109,26 @@ async def request_context(request: Request, call_next):
 
     start = time.perf_counter()
     response = await call_next(request)
+    elapsed = time.perf_counter() - start
     response.headers["X-Request-ID"] = request_id
+    route = request.url.path
+    REQUESTS.labels(route=route, status=str(response.status_code)).inc()
+    REQUEST_LATENCY.labels(route=route).observe(elapsed)
     logger.info(
         "request",
         extra={
             "request_id": request_id,
-            "path": request.url.path,
+            "path": route,
             "status": response.status_code,
-            "latency_ms": round((time.perf_counter() - start) * 1000, 1),
+            "latency_ms": round(elapsed * 1000, 1),
         },
     )
     return response
+
+
+@app.get("/metrics")
+async def metrics():
+    return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/health")
@@ -146,7 +174,11 @@ async def query_travel_agent(query: QueryRequest, request: Request):
 
     try:
         # ainvoke runs sync nodes in a thread pool -> never blocks the loop.
-        output = await graph.ainvoke(graph_input)
+        with span("request.query", request_id=request_id) as sp:
+            trace_id = current_trace_id()
+            if trace_id:
+                sp.set_attribute("trace_id", trace_id)
+            output = await graph.ainvoke(graph_input)
     except Exception:
         logger.exception("query failed", extra={"request_id": request_id})
         return JSONResponse(
@@ -156,7 +188,22 @@ async def query_travel_agent(query: QueryRequest, request: Request):
 
     payload = output.get("final_payload", {}) or {}
     payload.setdefault("request_id", request_id)
+    payload["trace_id"] = trace_id or request_id
+    try:
+        store.save_run(payload["trace_id"], request_id, graph_input, payload)
+    except Exception:
+        logger.warning("failed to persist run", extra={"request_id": request_id})
     return payload
+
+
+@app.post("/feedback")
+async def feedback(fb: FeedbackRequest):
+    try:
+        store.save_feedback(fb.trace_id, fb.rating, fb.comment, fb.issue_type)
+    except Exception:
+        logger.exception("failed to save feedback")
+        return JSONResponse(status_code=500, content={"error": "internal_error"})
+    return {"ok": True, "trace_id": fb.trace_id}
 
 
 @app.post("/query/stream")

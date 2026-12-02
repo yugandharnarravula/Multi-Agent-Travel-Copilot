@@ -2,6 +2,30 @@
 
 Short, dated records of non-obvious choices. Newest first.
 
+## 2026-12-01 — Phase 5
+
+### D20. Observability at choke points, not everywhere
+OTel spans + Prometheus metrics live in `utils/observability.py` and are applied
+at the natural choke points: the HTTP layer (one span + tool-call/latency
+metrics + cache hit/miss per request), `structured_invoke` (one LLM span +
+tokens + schema-repair counter), each graph node (span + latency histogram), the
+critic (revision counter), and the API request. This covers request/node/tool/
+LLM spans without threading tracing through every function. Traces export to
+console by default and OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (Langfuse
+via the same path). `trace_id` is returned in every `/query` response.
+
+### D21. SQLite for runs + feedback; replay by trace id
+Every served plan is persisted (`tools/store.py`) so `python -m tools.replay
+<trace_id>` can inspect or re-run it. `/feedback` stores ratings against the
+trace id; `evaluation/from_feedback.py` turns thumbs-down runs into eval
+scenarios; `tools/quality_drift.py` gates on metric regression vs a baseline.
+
+### D22. Grafana screenshots are NOT RUN (needs the stack running)
+`docker-compose.observability.yml` + a provisioned Prometheus datasource and
+dashboard are committed. Screenshots in `docs/img/` are **NOT RUN** here (no
+running Grafana in this environment); the owner generates them with
+`docker compose -f docker-compose.observability.yml up` after starting the API.
+
 ## 2026-12-01 — Phase 3
 
 ### D16. Within-node bounded parallelism is the latency win

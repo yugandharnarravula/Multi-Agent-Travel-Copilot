@@ -97,6 +97,32 @@ def render_sidebar() -> None:
         st.slider("Days", 1, 10, key="duration_days")
 
 
+def send_feedback(trace_id: str, rating: int, issue_type: str = "") -> None:
+    try:
+        requests.post(
+            f"{st.session_state.backend_url}/feedback",
+            json={"trace_id": trace_id, "rating": rating, "issue_type": issue_type},
+            timeout=10,
+        )
+        st.toast("Thanks for the feedback!")
+    except requests.RequestException:
+        st.toast("Could not send feedback.")
+
+
+def render_feedback(plan: dict) -> None:
+    trace_id = plan.get("trace_id")
+    if not trace_id:
+        return
+    st.markdown("---")
+    cols = st.columns([1, 1, 6])
+    with cols[0]:
+        if st.button("👍", key=f"up_{trace_id}"):
+            send_feedback(trace_id, 1)
+    with cols[1]:
+        if st.button("👎", key=f"down_{trace_id}"):
+            send_feedback(trace_id, -1, issue_type="thumbs_down")
+
+
 def render_summary(plan: dict) -> None:
     st.header(plan.get("destination", "Trip").title())
 
@@ -219,6 +245,7 @@ def main() -> None:
                 st.warning(warning)
             render_summary(plan)
             render_days(plan)
+            render_feedback(plan)
 
 
 if __name__ == "__main__":

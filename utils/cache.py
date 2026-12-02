@@ -30,18 +30,31 @@ def _key(namespace: str, payload: dict[str, Any]) -> str:
     return digest
 
 
+def _count(result: str) -> None:
+    try:
+        from utils.observability import CACHE_LOOKUPS
+
+        CACHE_LOOKUPS.labels(result=result).inc()
+    except Exception:  # metrics must never break a cache lookup
+        pass
+
+
 def get(namespace: str, payload: dict[str, Any], ttl: float = _DEFAULT_TTL) -> Any | None:
     if not _ENABLED:
         return None
     path = _CACHE_DIR / f"{_key(namespace, payload)}.json"
     if not path.is_file():
+        _count("miss")
         return None
     try:
         raw = json.loads(path.read_text())
         if time.time() - raw["ts"] > ttl:
+            _count("miss")
             return None
+        _count("hit")
         return raw["value"]
     except (OSError, ValueError, KeyError):
+        _count("miss")
         return None
 
 

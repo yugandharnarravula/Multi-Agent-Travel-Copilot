@@ -21,6 +21,9 @@ dependencies = [
   "langchain-anthropic",
   "httpx",
   "tenacity",
+  "prometheus-client",
+  "opentelemetry-sdk",
+  "opentelemetry-exporter-otlp-proto-http",
 ]
 
 [dependency-groups]

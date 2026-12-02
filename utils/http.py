@@ -169,12 +169,16 @@ class ResilientHTTP:
         non-retryable (:class:`ClientRequestError`); 429/5xx/timeouts are retried
         then surfaced as :class:`TransientHTTPError`.
         """
+        from utils.observability import TOOL_CALLS, TOOL_LATENCY, span
+
         host = _host_of(url)
         breaker = self._breaker(host)
         if not breaker.allow():
+            TOOL_CALLS.labels(host=host, outcome="circuit_open").inc()
             raise CircuitOpenError(f"circuit open for {host}")
 
         limiter = self._limiter(host)
+        _t0 = time.monotonic()
 
         @retry(
             retry=retry_if_exception_type(TransientHTTPError),
@@ -198,16 +202,22 @@ class ResilientHTTP:
             return resp
 
         try:
-            resp = _do()
+            with span("tool.http", host=host, method=method):
+                resp = _do()
         except Exception:
             breaker.record_failure()
+            TOOL_CALLS.labels(host=host, outcome="error").inc()
+            TOOL_LATENCY.labels(host=host).observe(time.monotonic() - _t0)
             raise
 
+        TOOL_LATENCY.labels(host=host).observe(time.monotonic() - _t0)
         if 400 <= resp.status_code < 500:
             breaker.record_success()
+            TOOL_CALLS.labels(host=host, outcome="client_error").inc()
             raise ClientRequestError(f"{resp.status_code} from {host}: {resp.text[:200]}")
 
         breaker.record_success()
+        TOOL_CALLS.labels(host=host, outcome="ok").inc()
         return resp
 
     def get_json(self, url: str, **kwargs) -> dict:

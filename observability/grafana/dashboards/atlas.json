@@ -1,0 +1,50 @@
+{
+  "title": "Atlas Travel Copilot",
+  "uid": "atlas-main",
+  "schemaVersion": 39,
+  "timezone": "browser",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Request rate by route",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [{"expr": "sum by (route) (rate(atlas_requests_total[1m]))"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Request latency p95 (s)",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (le, route) (rate(atlas_request_latency_seconds_bucket[5m])))"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Node latency p95 (s)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (le, node) (rate(atlas_node_latency_seconds_bucket[5m])))"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Tool calls by outcome",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "targets": [{"expr": "sum by (outcome) (rate(atlas_tool_calls_total[5m]))"}]
+    },
+    {
+      "type": "stat",
+      "title": "LLM tokens (total)",
+      "gridPos": {"h": 6, "w": 8, "x": 0, "y": 16},
+      "targets": [{"expr": "sum by (model) (atlas_llm_tokens_total)"}]
+    },
+    {
+      "type": "stat",
+      "title": "Schema repairs / Critic revisions",
+      "gridPos": {"h": 6, "w": 8, "x": 8, "y": 16},
+      "targets": [{"expr": "atlas_schema_repairs_total"}, {"expr": "atlas_critic_revisions_total"}]
+    },
+    {
+      "type": "stat",
+      "title": "Cache hit ratio",
+      "gridPos": {"h": 6, "w": 8, "x": 16, "y": 16},
+      "targets": [{"expr": "sum(atlas_cache_lookups_total{result=\"hit\"}) / clamp_min(sum(atlas_cache_lookups_total), 1)"}]
+    }
+  ]
+}

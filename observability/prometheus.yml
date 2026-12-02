@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 10s
+
+scrape_configs:
+  - job_name: atlas-api
+    metrics_path: /metrics
+    static_configs:
+      # When the API runs on the host (uv run) use host.docker.internal; when it
+      # runs in the app compose network, change to the service name + port.
+      - targets: ["host.docker.internal:8000"]

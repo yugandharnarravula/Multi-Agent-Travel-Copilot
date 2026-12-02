@@ -29,10 +29,12 @@ class _FakeBuilder:
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch, tmp_path):
     import api.main as main
+    from tools import store
 
     monkeypatch.setattr(main, "GraphBuilder", _FakeBuilder)
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "atlas.sqlite3")
     with TestClient(main.app) as c:
         yield c
 
@@ -66,6 +68,21 @@ def test_input_validation_rejects_bad_duration(client) -> None:
 def test_input_validation_rejects_short_question(client) -> None:
     r = client.post("/query", json={"question": "x"})
     assert r.status_code == 422
+
+
+def test_metrics_endpoint(client) -> None:
+    r = client.get("/metrics")
+    assert r.status_code == 200
+    assert "atlas_requests_total" in r.text
+
+
+def test_query_returns_trace_id_and_feedback_roundtrip(client) -> None:
+    r = client.post("/query", json={"question": "Plan a trip to Paris for 3 days"})
+    trace_id = r.json()["trace_id"]
+    assert trace_id
+    fb = client.post("/feedback", json={"trace_id": trace_id, "rating": -1, "issue_type": "quality"})
+    assert fb.status_code == 200
+    assert fb.json()["ok"] is True
 
 
 def test_rate_limit_returns_429(client, monkeypatch) -> None:

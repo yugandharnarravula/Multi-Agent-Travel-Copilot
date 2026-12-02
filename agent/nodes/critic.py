@@ -95,6 +95,10 @@ def critic_node_factory(llm):
         issues = list(dict.fromkeys([*hard_issues, *soft_issues, *llm_issues]))
         want_revision = bool(hard_issues) or llm_needs
         can_revise = want_revision and revision < MAX_REVISIONS
+        if can_revise:
+            from utils.observability import CRITIC_REVISIONS
+
+            CRITIC_REVISIONS.inc()
 
         return {
             "critique": "; ".join(issues) if issues else "Good enough to finalize",

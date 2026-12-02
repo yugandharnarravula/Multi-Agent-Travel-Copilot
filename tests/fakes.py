@@ -10,7 +10,7 @@ class _FakeStructuredRunnable:
         self._results = list(results)
         self.calls = 0
 
-    def invoke(self, _messages: Any) -> Any:
+    def invoke(self, _messages: Any, config: Any = None, **_kwargs: Any) -> Any:
         # Repeat the last result once the list is exhausted.
         idx = min(self.calls, len(self._results) - 1)
         result = self._results[idx]

@@ -42,34 +42,46 @@ def structured_invoke(
     ``failed`` is True — the caller is expected to degrade gracefully (e.g. fall
     back to a deterministic path) rather than crash.
     """
+    from utils.llm.usage import UsageTracker
+    from utils.observability import LLM_CALLS, LLM_TOKENS, SCHEMA_REPAIRS, span
+
     structured = llm.with_structured_output(schema, method="json_schema")
+    tracker = UsageTracker()
 
     last_err: str | None = None
-    for attempt in range(max_repairs + 1):
-        msgs = list(messages)
-        if attempt > 0:
-            msgs.append(
-                HumanMessage(
-                    content=(
-                        "Your previous response failed schema validation with error: "
-                        f"{last_err}. Return a corrected response that matches the "
-                        "required schema exactly. Do not add commentary."
+    with span("llm.structured", schema=schema.__name__) as sp:
+        for attempt in range(max_repairs + 1):
+            msgs = list(messages)
+            if attempt > 0:
+                SCHEMA_REPAIRS.inc()
+                msgs.append(
+                    HumanMessage(
+                        content=(
+                            "Your previous response failed schema validation with error: "
+                            f"{last_err}. Return a corrected response that matches the "
+                            "required schema exactly. Do not add commentary."
+                        )
                     )
                 )
-            )
-        try:
-            value = structured.invoke(msgs)
-            if value is None:
-                raise ValueError("structured output returned None")
-            return StructuredResult(value=value, repairs=attempt, failed=False)
-        except Exception as exc:  # noqa: BLE001 - we record and retry/degrade
-            last_err = str(exc)[:300]
-            logger.warning(
-                "Structured call for %s failed (attempt %d/%d): %s",
-                schema.__name__,
-                attempt + 1,
-                max_repairs + 1,
-                last_err,
-            )
+            try:
+                value = structured.invoke(msgs, config={"callbacks": [tracker]})
+                if value is None:
+                    raise ValueError("structured output returned None")
+                model = tracker.usage.model or "unknown"
+                LLM_CALLS.labels(model=model, outcome="ok").inc()
+                LLM_TOKENS.labels(model=model, kind="input").inc(tracker.usage.input_tokens)
+                LLM_TOKENS.labels(model=model, kind="output").inc(tracker.usage.output_tokens)
+                sp.set_attribute("repairs", attempt)
+                return StructuredResult(value=value, repairs=attempt, failed=False)
+            except Exception as exc:  # noqa: BLE001 - we record and retry/degrade
+                last_err = str(exc)[:300]
+                logger.warning(
+                    "Structured call for %s failed (attempt %d/%d): %s",
+                    schema.__name__,
+                    attempt + 1,
+                    max_repairs + 1,
+                    last_err,
+                )
 
-    return StructuredResult(value=None, repairs=max_repairs, failed=True)
+        LLM_CALLS.labels(model=tracker.usage.model or "unknown", outcome="failed").inc()
+        return StructuredResult(value=None, repairs=max_repairs, failed=True)
