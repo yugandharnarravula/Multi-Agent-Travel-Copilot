@@ -1,8 +1,7 @@
 """Provider-agnostic chat-model factory with per-role configuration.
 
-Supported providers: ``groq``, ``openai``, ``anthropic``, ``openrouter``
-(covers DeepSeek/Gemini/Moonshot via its OpenAI-compatible endpoint) and
-``ollama``/``vllm`` (self-hosted, OpenAI-compatible).
+Supported providers: ``groq``, ``openai``, ``anthropic`` and ``ollama``/``vllm``
+(self-hosted, OpenAI-compatible).
 
 Each role (intake / structure / plan / critic) can be pointed at a different
 model via env so the "right model per job" idea is configurable without code
@@ -25,7 +24,7 @@ from pydantic import SecretStr
 
 logger = logging.getLogger(__name__)
 
-_KNOWN_PROVIDERS = {"groq", "openai", "anthropic", "openrouter", "ollama", "vllm"}
+_KNOWN_PROVIDERS = {"groq", "openai", "anthropic", "ollama", "vllm"}
 
 ROLES = ("intake", "structure", "plan", "critic", "judge")
 
@@ -33,11 +32,8 @@ _DEFAULT_MODEL = {
     "groq": "openai/gpt-oss-120b",
     "openai": "gpt-4o-mini",
     "anthropic": "claude-haiku-4-5-20251001",
-    "openrouter": "deepseek/deepseek-chat",
     "ollama": "llama3.2:3b",
 }
-
-_OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 
 
 def _secret(value: str | None) -> SecretStr | None:
@@ -82,16 +78,6 @@ def build_chat_model(
 
         anthropic_opts: dict[str, Any] = {"api_key": _secret(os.getenv("ANTHROPIC_API_KEY")), "timeout": timeout}
         return ChatAnthropic(**anthropic_opts, **common)
-
-    if provider == "openrouter":
-        from langchain_openai import ChatOpenAI
-
-        return ChatOpenAI(
-            api_key=_secret(os.getenv("OPENROUTER_API_KEY")),
-            base_url=os.getenv("OPENROUTER_BASE_URL", _OPENROUTER_BASE),
-            timeout=timeout,
-            **common,
-        )
 
     # ollama / vllm (OpenAI-compatible, self-hosted)
     base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")

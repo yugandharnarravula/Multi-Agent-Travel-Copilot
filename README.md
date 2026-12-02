@@ -77,7 +77,7 @@ flowchart TD
 - **Deterministic:** geocoding, clustering, routing math, budget. Honest naming —
   nothing is called an "agent" unless an LLM decides there.
 - Model-per-role via env (`INTAKE_MODEL`, `STRUCTURE_MODEL`, `CRITIC_MODEL`),
-  provider-agnostic (Groq/OpenAI/Anthropic/OpenRouter/Ollama).
+  provider-agnostic (Groq/OpenAI/Anthropic/Ollama).
 
 More: [`docs/architecture.md`](docs/architecture.md).
 

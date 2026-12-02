@@ -5,19 +5,23 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+_PAYLOAD = {
+    "trip_title": "Paris Trip",
+    "destination": "Paris",
+    "duration_days": 3,
+    "days": [],
+    "warnings": [],
+    "needs_clarification": False,
+}
+
 
 class _FakeGraph:
     async def ainvoke(self, _inp: dict) -> dict:
-        return {
-            "final_payload": {
-                "trip_title": "Paris Trip",
-                "destination": "Paris",
-                "duration_days": 3,
-                "days": [],
-                "warnings": [],
-                "needs_clarification": False,
-            }
-        }
+        return {"final_payload": dict(_PAYLOAD)}
+
+    async def astream(self, _inp: dict, stream_mode: str = "updates"):
+        yield {"intake": {"destination": "Paris"}}
+        yield {"finalizer": {"final_payload": dict(_PAYLOAD)}}
 
 
 class _FakeBuilder:
@@ -83,6 +87,17 @@ def test_query_returns_trace_id_and_feedback_roundtrip(client) -> None:
     fb = client.post("/feedback", json={"trace_id": trace_id, "rating": -1, "issue_type": "quality"})
     assert fb.status_code == 200
     assert fb.json()["ok"] is True
+
+
+def test_stream_emits_nodes_and_trace_id(client) -> None:
+    # The streaming path (used by the Streamlit UI) must attach a trace_id so
+    # feedback/replay work — regression guard for the real-flow bug.
+    with client.stream("POST", "/query/stream", json={"question": "Plan a trip to Paris for 3 days"}) as r:
+        assert r.status_code == 200
+        body = "".join(r.iter_text())
+    assert "event: node" in body
+    assert "event: result" in body
+    assert '"trace_id"' in body
 
 
 def test_rate_limit_returns_429(client, monkeypatch) -> None:

@@ -229,7 +229,7 @@ def run(label: str, use_async: bool, limit: int | None, out_dir: Path, provider:
         "error_rate": round(1 - len(successes) / len(records), 3) if records else None,
         "notes": {
             "tokens": "not instrumented in baseline; LLM token/cost capture added in Phase 5",
-            "fallback": "GPLACES_API_KEY unset -> place search always uses the Tavily fallback path",
+            "fallback": "place search uses Tavily",
         },
         "latency_total_s": {
             "all": _summarize(totals),

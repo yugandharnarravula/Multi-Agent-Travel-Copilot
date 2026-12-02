@@ -9,10 +9,8 @@ provided. Until then the related result is marked **NOT RUN (needs X)**.
 
 | Need | Phase | Env var | Where to get it | Unlocks | Status |
 |------|-------|---------|-----------------|---------|--------|
-| Anthropic API key | 2,6 | `ANTHROPIC_API_KEY` | https://console.anthropic.com/settings/keys | Anthropic models in the provider client + model comparison rows | NOT RUN |
-| OpenAI API key | 2,6 | `OPENAI_API_KEY` | https://platform.openai.com/api-keys | OpenAI models in provider client + model comparison rows | NOT RUN |
-| OpenRouter API key | 2,6 | `OPENROUTER_API_KEY` | https://openrouter.ai/keys | DeepSeek/Gemini/Moonshot via OpenRouter in model comparison | NOT RUN |
-| Google Places key (optional) | 2 | `GPLACES_API_KEY` | https://console.cloud.google.com/ (Places API) | Google→Tavily primary path in discovery (currently Tavily-only) | NOT RUN |
+| OpenAI API key | 6 | `OPENAI_API_KEY` | https://platform.openai.com/api-keys | OpenAI models in provider client + model comparison rows | billing set up; paste key into `.env` |
+| Anthropic API key | 6 | `ANTHROPIC_API_KEY` | https://console.anthropic.com/settings/keys | Anthropic models in the provider client + model comparison rows | billing set up; paste key into `.env` |
 
 Groq, Geoapify, OpenWeatherMap, OpenRouteService, Tavily, ExchangeRate keys are
 already present in `.env` and used for live baselines/evals.

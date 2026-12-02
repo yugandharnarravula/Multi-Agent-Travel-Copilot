@@ -17,7 +17,6 @@ price is asserted here that wasn't observed at run time.
 | groq | openai/gpt-oss-20b | NOT RUN |
 | openai | gpt-4o-mini | NOT RUN (needs `OPENAI_API_KEY`) |
 | anthropic | claude-haiku-4-5 | NOT RUN (needs `ANTHROPIC_API_KEY`) |
-| openrouter | deepseek/deepseek-chat | NOT RUN (needs `OPENROUTER_API_KEY`) |
 | ollama (self-hosted) | llama3.2:3b | NOT RUN (needs Ollama running) |
 
 > The full cross-model comparison is **NOT RUN**: only a Groq key is available

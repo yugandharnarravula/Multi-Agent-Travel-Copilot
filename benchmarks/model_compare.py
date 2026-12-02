@@ -36,7 +36,6 @@ CANDIDATES = [
     {"provider": "groq", "model": "openai/gpt-oss-20b", "key": "GROQ_API_KEY"},
     {"provider": "openai", "model": "gpt-4o-mini", "key": "OPENAI_API_KEY"},
     {"provider": "anthropic", "model": "claude-haiku-4-5-20251001", "key": "ANTHROPIC_API_KEY"},
-    {"provider": "openrouter", "model": "deepseek/deepseek-chat", "key": "OPENROUTER_API_KEY"},
     {"provider": "ollama", "model": "llama3.2:3b", "key": "OLLAMA_BASE_URL"},
 ]
 

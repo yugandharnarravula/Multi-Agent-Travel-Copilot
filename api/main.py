@@ -228,16 +228,26 @@ async def query_travel_agent_stream(query: QueryRequest, request: Request):
             return
         final_payload: dict = {}
         try:
-            async for update in graph.astream(graph_input, stream_mode="updates"):
-                for node_name, node_state in update.items():
-                    yield _sse("node", {"node": node_name, "request_id": request_id})
-                    if isinstance(node_state, dict) and node_state.get("final_payload"):
-                        final_payload = node_state["final_payload"]
+            with span("request.query_stream", request_id=request_id) as sp:
+                trace_id = current_trace_id()
+                if trace_id:
+                    sp.set_attribute("trace_id", trace_id)
+                async for update in graph.astream(graph_input, stream_mode="updates"):
+                    for node_name, node_state in update.items():
+                        yield _sse("node", {"node": node_name, "request_id": request_id})
+                        if isinstance(node_state, dict) and node_state.get("final_payload"):
+                            final_payload = node_state["final_payload"]
         except Exception:
             logger.exception("stream failed", extra={"request_id": request_id})
             yield _sse("error", {"detail": "internal_error", "request_id": request_id})
             return
+        # Attach trace_id + persist the run so UI feedback/replay work (parity with /query).
         final_payload.setdefault("request_id", request_id)
+        final_payload["trace_id"] = trace_id or request_id
+        try:
+            store.save_run(final_payload["trace_id"], request_id, graph_input, final_payload)
+        except Exception:
+            logger.warning("failed to persist streamed run", extra={"request_id": request_id})
         yield _sse("result", final_payload)
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")

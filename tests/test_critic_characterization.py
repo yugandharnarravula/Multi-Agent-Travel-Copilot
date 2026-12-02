@@ -25,12 +25,24 @@ def test_clean_plan_is_approved() -> None:
     assert out["critique_scores"] == {"relevance": 0.9}
 
 
-def test_llm_requests_revision_within_budget() -> None:
-    node = critic_node_factory(FakeLLM([Critique(issues=["too generic"], needs_revision=True)]))
+def test_llm_revision_honored_only_with_low_score() -> None:
+    # needs_revision=True AND a failing dimension (<0.5) -> revise.
+    node = critic_node_factory(
+        FakeLLM([Critique(scores={"relevance": 0.3}, issues=["too generic"], needs_revision=True)])
+    )
     out = node(_state(revision=0))
     assert out["needs_revision"] is True
     assert out["approved"] is False
     assert out["revision"] == 1
+
+
+def test_llm_revision_ignored_when_scores_are_fine() -> None:
+    # Over-eager model: needs_revision=True but every score >= 0.5 -> do NOT loop.
+    node = critic_node_factory(FakeLLM([Critique(scores={"relevance": 0.8, "coherence": 0.9}, needs_revision=True)]))
+    out = node(_state(revision=0))
+    assert out["needs_revision"] is False
+    assert out["approved"] is True
+    assert out["revision"] == 0
 
 
 def test_revision_budget_is_bounded() -> None:

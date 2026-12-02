@@ -16,7 +16,6 @@ dependencies = [
   "langchain-core",
   "langchain-openai",
   "langchain-groq",
-  "langchain-google-community",
   "langchain-tavily",
   "langchain-anthropic",
   "httpx",

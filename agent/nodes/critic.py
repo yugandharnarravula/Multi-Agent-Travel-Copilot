@@ -21,6 +21,8 @@ from agent.structured_output import structured_invoke
 logger = logging.getLogger(__name__)
 
 MAX_REVISIONS = 2
+# An LLM revision request is only honored when some dimension scores below this.
+REVISE_SCORE = 0.5
 
 
 def _hard_issues(state: AtlasState) -> list[str]:
@@ -93,7 +95,12 @@ def critic_node_factory(llm):
             llm_needs = crit.needs_revision
 
         issues = list(dict.fromkeys([*hard_issues, *soft_issues, *llm_issues]))
-        want_revision = bool(hard_issues) or llm_needs
+        # Honor an LLM revision request only when a dimension is actually
+        # failing (score < REVISE_SCORE), as the critic_v1 prompt instructs.
+        # Enforcing it in code stops over-eager models from looping on a
+        # good-enough plan. Hard structural issues always trigger a revision.
+        low_score = any(v < REVISE_SCORE for v in scores.values()) if scores else False
+        want_revision = bool(hard_issues) or (llm_needs and low_score)
         can_revise = want_revision and revision < MAX_REVISIONS
         if can_revise:
             from utils.observability import CRITIC_REVISIONS

@@ -177,6 +177,17 @@ def render_days(plan: dict) -> None:
 
         st.subheader(selected.get("title", f"Day {selected['day']}"))
 
+        # Map of the day's geocoded places.
+        coords = [
+            {"lat": float(i["lat"]), "lon": float(i["lon"])}
+            for i in selected.get("items", [])
+            if i.get("lat") is not None and i.get("lon") is not None
+        ]
+        if coords:
+            import pandas as pd
+
+            st.map(pd.DataFrame(coords), size=60)
+
         for item in selected.get("items", []):
             with st.container(border=True):
                 top_left, top_right = st.columns([3, 1])
