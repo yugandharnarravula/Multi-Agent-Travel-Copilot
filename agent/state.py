@@ -43,3 +43,9 @@ class AtlasState(TypedDict, total=False):
     critique: str
     approved: bool
     final_payload: dict
+
+    # Phase 3: critic revision loop.
+    needs_revision: bool
+    revision: int
+    revision_issues: list[str]
+    critique_scores: dict[str, float]

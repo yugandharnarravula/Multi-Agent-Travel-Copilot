@@ -55,6 +55,9 @@ def finalizer_node(state: AtlasState) -> AtlasState:
         "needs_clarification": False,
         "clarification_question": None,
         "prompt_versions": dict(state.get("prompt_versions", {})),
+        # Phase 3 additions.
+        "critique_scores": dict(state.get("critique_scores", {})),
+        "revisions": int(state.get("revision", 0)),
     }
 
     return {"final_payload": payload}

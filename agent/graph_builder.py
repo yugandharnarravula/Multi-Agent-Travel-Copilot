@@ -9,7 +9,7 @@ from langgraph.graph import END, START, StateGraph
 from agent.nodes.attraction_details import attraction_details_node_factory
 from agent.nodes.budget import budget_node_factory
 from agent.nodes.clarify import clarify_node
-from agent.nodes.critic import critic_node
+from agent.nodes.critic import critic_node_factory
 from agent.nodes.day_planner import day_planner_node_factory
 from agent.nodes.discovery import discovery_node_factory
 from agent.nodes.finalizer import finalizer_node
@@ -36,6 +36,7 @@ class GraphBuilder:
         # Model per role (INTAKE_MODEL / STRUCTURE_MODEL / ... via env).
         self.intake_llm = get_role_model("intake")
         self.structure_llm = get_role_model("structure")
+        self.critic_llm = get_role_model("critic")
 
         self.place_tools = PlaceSearchTool()
         self.weather_tools = WeatherInfoTool()
@@ -55,7 +56,7 @@ class GraphBuilder:
         self.attraction_details = attraction_details_node_factory(self.wiki_client)
         self.weather = weather_node_factory(self.weather_tools)
         self.budget = budget_node_factory(self.calculator_tools, self.currency_tools)
-        self.critic = critic_node
+        self.critic = critic_node_factory(self.critic_llm)
         self.finalizer = finalizer_node
 
         self.graph: Any = None
@@ -92,6 +93,10 @@ class GraphBuilder:
         return "critic"
 
     def _route_after_critic(self, state: AtlasState) -> str:
+        # Loop back to the day planner with feedback, bounded by MAX_REVISIONS
+        # (the critic only sets needs_revision while revisions remain).
+        if state.get("needs_revision", False):
+            return "day_planner"
         return "finalizer"
 
     def build_graph(self):
@@ -123,7 +128,9 @@ class GraphBuilder:
         graph_builder.add_conditional_edges("attraction_details", self._route_after_details)
         graph_builder.add_conditional_edges("weather", self._route_after_weather)
         graph_builder.add_edge("budget", "critic")
-        graph_builder.add_conditional_edges("critic", self._route_after_critic)
+        graph_builder.add_conditional_edges(
+            "critic", self._route_after_critic, {"day_planner": "day_planner", "finalizer": "finalizer"}
+        )
         graph_builder.add_edge("finalizer", END)
 
         self.graph = graph_builder.compile()

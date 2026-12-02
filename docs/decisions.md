@@ -2,6 +2,35 @@
 
 Short, dated records of non-obvious choices. Newest first.
 
+## 2026-12-01 — Phase 3
+
+### D16. Within-node bounded parallelism is the latency win
+`utils/parallel.py` (ThreadPoolExecutor, `FANOUT_MAX_WORKERS`) parallelizes the
+4 discovery searches, per-place geocoding, per-attraction Wikimedia enrichment,
+and per-segment routing. Single-request smoke (cache off): geocode 94s -> 18s,
+discovery 13s -> 0.25s, total ~124s -> ~34s. The before/after table is measured
+on the 30-request set, workers=1 vs workers=8 on identical code.
+
+### D17. Cross-node weather/budget parallelism deliberately skipped
+Weather (0.3-0.5s) and budget (0.07s) are tiny; a LangGraph join to run weather
+concurrently with the geocode spine would save <1s for real graph-restructuring
+risk. Noted in Known limitations instead; the measured win is the geocode/search
+fan-out.
+
+### D18. Critic is a real LLM-as-judge + deterministic validators, loop bounded
+`critic_node` calls the critic model (critic_v1 -> `Critique` scores) AND runs
+structural validators (day count, empty days; duplicates are advisory). A real
+conditional edge loops back to the day planner while `needs_revision` and
+`revision < MAX_REVISIONS` (=2); the counter lives in state so it always
+terminates. On revision the day planner rotates its selection so the judge sees
+a genuinely different plan. Whether revisions improve judge scores is an
+experiment in docs/experiments.md (Phase 4).
+
+### D19. SSE streaming endpoint + live UI progress
+`POST /query/stream` emits one `node` event per finished graph node then a
+`result` event (via `graph.astream`). Streamlit consumes it in a `st.status`
+widget, falling back to `/query` if streaming fails.
+
 ## 2026-12-01 — Phase 2
 
 ### D12. Resilient HTTP layer is sync + thread-pool parallelism (not AsyncClient)

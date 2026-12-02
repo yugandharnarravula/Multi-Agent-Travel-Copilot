@@ -1,6 +1,14 @@
 from __future__ import annotations
 
 from agent.state import AtlasState
+from utils.parallel import map_bounded
+
+
+def _rotate(items: list[dict], by: int) -> list[dict]:
+    if not items:
+        return items
+    k = by % len(items)
+    return items[k:] + items[:k]
 
 
 def _prefer_resolved(items: list[dict]) -> list[dict]:
@@ -62,6 +70,14 @@ def day_planner_node_factory(ors_client):
         restaurants = _unique_only(_prefer_resolved(structured.get("restaurants", [])))
         activities = _unique_only(_prefer_resolved(structured.get("activities", [])))
 
+        # When the critic requests a revision, re-attempt with a rotated
+        # selection so it evaluates a genuinely different arrangement.
+        revision = int(state.get("revision", 0))
+        if revision:
+            attractions = _rotate(attractions, revision)
+            restaurants = _rotate(restaurants, revision)
+            activities = _rotate(activities, revision)
+
         morning_pool = [a for a in attractions if a.get("best_time") in {"morning", "any"}] or attractions
         afternoon_pool = [a for a in attractions if a.get("best_time") in {"afternoon", "any"}] or attractions
 
@@ -108,49 +124,32 @@ def day_planner_node_factory(ors_client):
                         }
                     )
 
-            route_segments = []
             route_points = _routable_points(items)
+            pairs = [(route_points[i], route_points[i + 1]) for i in range(len(route_points) - 1)]
 
-            for i in range(len(route_points) - 1):
-                start = route_points[i]
-                end = route_points[i + 1]
-
-                approx_distance_miles = 999.0
-                if (
-                    start.get("lat") is not None
-                    and start.get("lon") is not None
-                    and end.get("lat") is not None
-                    and end.get("lon") is not None
-                ):
-                    lat_diff = abs(float(start["lat"]) - float(end["lat"]))
-                    lon_diff = abs(float(start["lon"]) - float(end["lon"]))
-                    approx_distance_miles = ((lat_diff**2 + lon_diff**2) ** 0.5) * 69
-
+            def _segment(pair):
+                start, end = pair
+                lat_diff = abs(float(start["lat"]) - float(end["lat"]))
+                lon_diff = abs(float(start["lon"]) - float(end["lon"]))
+                approx_distance_miles = ((lat_diff**2 + lon_diff**2) ** 0.5) * 69
                 profile = _choose_route_profile(approx_distance_miles)
 
-                route = ors_client.get_route(
-                    start["lon"],
-                    start["lat"],
-                    end["lon"],
-                    end["lat"],
-                    profile=profile,
-                )
+                route = ors_client.get_route(start["lon"], start["lat"], end["lon"], end["lat"], profile=profile)
+                if not route:
+                    return None
+                summary = ors_client.extract_summary(route)
+                if summary["duration_min"] is None or summary["distance_km"] is None:
+                    return None
+                return {
+                    "from": start["name"],
+                    "to": end["name"],
+                    "duration_min": summary["duration_min"],
+                    "distance_miles": round(summary["distance_km"] * 0.621371, 2),
+                    "mode": "walking" if profile == "foot-walking" else "car",
+                }
 
-                if route:
-                    summary = ors_client.extract_summary(route)
-                    if summary["duration_min"] is not None and summary["distance_km"] is not None:
-                        mode_label = "walking" if profile == "foot-walking" else "car"
-                        distance_miles = round(summary["distance_km"] * 0.621371, 2)
-
-                        route_segments.append(
-                            {
-                                "from": start["name"],
-                                "to": end["name"],
-                                "duration_min": summary["duration_min"],
-                                "distance_miles": distance_miles,
-                                "mode": mode_label,
-                            }
-                        )
+            # Independent segment lookups run concurrently (bounded).
+            route_segments = [seg for seg in map_bounded(_segment, pairs) if seg is not None]
 
             day_plans.append(
                 {

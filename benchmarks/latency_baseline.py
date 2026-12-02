@@ -20,6 +20,7 @@ import argparse
 import asyncio
 import inspect
 import json
+import os
 import platform
 import subprocess
 import time
@@ -32,6 +33,7 @@ from dotenv import load_dotenv
 
 from agent.graph_builder import GraphBuilder
 from benchmarks.requests_dataset import REQUESTS
+from utils.parallel import max_workers as max_workers_setting
 
 load_dotenv()
 
@@ -178,6 +180,10 @@ def _record(req: dict[str, Any], payload: dict[str, Any], error: str | None, tot
 
 
 def run(label: str, use_async: bool, limit: int | None, out_dir: Path, provider: str) -> Path:
+    # Capture the sha up front so the report is tied to the code under test even
+    # if later commits land while a long run is still in flight.
+    sha = _git_sha()
+
     builder = GraphBuilder(model_provider=provider)
     for attr in NODE_ATTRS:
         setattr(builder, attr, _wrap(attr, getattr(builder, attr)))
@@ -204,16 +210,18 @@ def run(label: str, use_async: bool, limit: int | None, out_dir: Path, provider:
 
     report = {
         "label": label,
-        "git_sha": _git_sha(),
+        "git_sha": sha,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "mode": "async" if use_async else "sync",
         "model_provider": provider,
+        "fanout_max_workers": max_workers_setting(),
+        "cache_enabled": os.getenv("CACHE_ENABLED", "true").lower() not in {"0", "false", "no"},
         "machine": {
             "platform": platform.platform(),
             "python": platform.python_version(),
             "processor": platform.processor() or platform.machine(),
         },
-        "cache_state": "none (baseline code has no result cache; every call is cold)",
+        "cache_state": "controlled via CACHE_ENABLED env (benchmarks run with it off)",
         "n_requests": len(records),
         "n_success": len(successes),
         "error_rate": round(1 - len(successes) / len(records), 3) if records else None,
@@ -249,8 +257,6 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=Path("benchmarks/results"))
     parser.add_argument("--model-provider", default=None, help="override MODEL_PROVIDER")
     args = parser.parse_args()
-
-    import os
 
     provider = args.model_provider or os.getenv("MODEL_PROVIDER", "groq")
     run(args.label, args.use_async, args.limit, args.out_dir, provider)

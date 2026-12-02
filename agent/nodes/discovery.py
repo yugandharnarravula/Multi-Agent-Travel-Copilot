@@ -7,8 +7,12 @@ silently empty.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import partial
+
 from agent.state import AtlasState
 from tools.place_tools import UNAVAILABLE_PREFIX
+from utils.parallel import run_all
 
 
 def discovery_node_factory(place_tool):
@@ -17,10 +21,12 @@ def discovery_node_factory(place_tool):
     def discovery_node(state: AtlasState) -> AtlasState:
         destination = state.get("destination", "the destination")
 
-        attractions_raw = tools[0].invoke({"place": destination})
-        restaurants_raw = tools[1].invoke({"place": destination})
-        activities_raw = tools[2].invoke({"place": destination})
-        transportation = tools[3].invoke({"place": destination})
+        # The four searches are independent -> run them concurrently.
+        def _search(tool) -> str:
+            return tool.invoke({"place": destination})
+
+        thunks: list[Callable[[], str]] = [partial(_search, t) for t in tools]
+        attractions_raw, restaurants_raw, activities_raw, transportation = run_all(thunks)
 
         warnings = list(state.get("warnings", []))
         for label, text in [

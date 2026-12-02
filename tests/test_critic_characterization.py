@@ -1,40 +1,57 @@
-"""Characterization tests for the field-existence critic.
-
-The current critic performs no LLM judgment: it only checks that required
-sections are present and never routes back for a revision. Phase 3 replaces it
-with a real LLM-as-judge + validators loop; these tests document the old
-behavior so the change is explicit.
-"""
+"""Tests for the LLM-as-judge + deterministic critic and its revision loop."""
 
 from __future__ import annotations
 
-from agent.nodes.critic import critic_node
+from agent.nodes.critic import MAX_REVISIONS, critic_node_factory
+from agent.schemas import Critique
+from tests.fakes import FakeLLM
 
 
-def test_missing_day_plans_not_approved() -> None:
-    out = critic_node({"route_plan": {}})
-    assert out["approved"] is False
-    assert "day_plans" in out["critique"]
-
-
-def test_missing_weather_when_required() -> None:
-    state = {
-        "day_plans": [{"day": 1}],
-        "route_plan": {"needs_weather": True, "needs_budget": False},
-        "weather": "",
+def _state(days: int = 2, revision: int = 0, items=("A", "B")):
+    return {
+        "duration_days": days,
+        "revision": revision,
+        "day_plans": [{"day": d + 1, "items": [{"name": n, "type": "attraction"} for n in items]} for d in range(days)],
     }
-    out = critic_node(state)
-    assert out["approved"] is False
-    assert "weather" in out["critique"]
 
 
-def test_all_present_approved() -> None:
-    state = {
-        "day_plans": [{"day": 1}],
-        "route_plan": {"needs_weather": True, "needs_budget": True},
-        "weather": "sunny",
-        "budget": "100 USD",
-    }
-    out = critic_node(state)
+def test_clean_plan_is_approved() -> None:
+    node = critic_node_factory(FakeLLM([Critique(scores={"relevance": 0.9}, needs_revision=False)]))
+    out = node(_state(items=("A", "B")))
+    # distinct items per day but same across days -> duplicates are advisory only;
+    # with LLM not requesting revision and day count correct, it finalizes.
     assert out["approved"] is True
-    assert out["critique"] == "Good enough to finalize"
+    assert out["needs_revision"] is False
+    assert out["critique_scores"] == {"relevance": 0.9}
+
+
+def test_llm_requests_revision_within_budget() -> None:
+    node = critic_node_factory(FakeLLM([Critique(issues=["too generic"], needs_revision=True)]))
+    out = node(_state(revision=0))
+    assert out["needs_revision"] is True
+    assert out["approved"] is False
+    assert out["revision"] == 1
+
+
+def test_revision_budget_is_bounded() -> None:
+    node = critic_node_factory(FakeLLM([Critique(needs_revision=True)]))
+    out = node(_state(revision=MAX_REVISIONS))
+    # Out of budget -> stop looping, finalize.
+    assert out["needs_revision"] is False
+    assert out["approved"] is True
+
+
+def test_deterministic_empty_day_forces_revision() -> None:
+    node = critic_node_factory(FakeLLM([Critique(needs_revision=False)]))
+    state = {"duration_days": 2, "revision": 0, "day_plans": [{"day": 1, "items": []}, {"day": 2, "items": []}]}
+    out = node(state)
+    assert out["needs_revision"] is True
+    assert any("no items" in i for i in out["revision_issues"])
+
+
+def test_critic_degrades_when_llm_fails() -> None:
+    node = critic_node_factory(FakeLLM([ValueError("x"), ValueError("y")]))
+    out = node(_state())
+    # LLM failed, no deterministic issues -> finalize without crashing.
+    assert out["approved"] is True
+    assert out["critique_scores"] == {}

@@ -4,6 +4,7 @@ import math
 import urllib.parse
 
 from agent.state import AtlasState
+from utils.parallel import map_bounded
 
 STRICT_GENERIC_RESULT_TYPES = {
     "city",
@@ -90,7 +91,10 @@ def _enrich_entity_list(items: list[dict], destination: str, destination_geo: di
         dest_lon = float(destination_geo["lon"])
         radius_km = _radius_for_destination(destination_geo.get("result_type"))
 
-    for item in items:
+    # Geocode every item concurrently (bounded) instead of one-by-one.
+    geos = map_bounded(lambda it: geo_client.geocode_place(it["name"], city_hint=destination), items)
+
+    for item, geo in zip(items, geos, strict=True):
         name = item["name"]
         row = {
             "name": name,
@@ -102,8 +106,6 @@ def _enrich_entity_list(items: list[dict], destination: str, destination_geo: di
             "lon": None,
             "resolved": False,
         }
-
-        geo = geo_client.geocode_place(name, city_hint=destination)
 
         if _valid_geo(geo) and _is_place_like_result(geo.get("result_type"), item_type):
             lat = float(geo["lat"])

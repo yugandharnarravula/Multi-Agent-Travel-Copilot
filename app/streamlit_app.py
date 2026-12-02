@@ -26,8 +26,8 @@ def init_state() -> None:
             st.session_state[k] = v
 
 
-def fetch_plan(query: str) -> dict:
-    payload = {
+def _payload(query: str) -> dict:
+    return {
         "question": query,
         "duration_days": st.session_state.duration_days,
         "travel_style": st.session_state.travel_style,
@@ -35,13 +35,58 @@ def fetch_plan(query: str) -> dict:
         "include_budget": True,
         "include_weather": True,
     }
+
+
+def fetch_plan(query: str) -> dict:
     response = requests.post(
         f"{st.session_state.backend_url}/query",
-        json=payload,
+        json=_payload(query),
         timeout=REQUEST_TIMEOUT,
     )
     response.raise_for_status()
     return response.json()
+
+
+_NODE_LABELS = {
+    "intake": "Understanding your request",
+    "discovery": "Searching attractions, food & activities",
+    "structurer": "Structuring places",
+    "geocode_and_cluster": "Geocoding & clustering",
+    "day_planner": "Planning your days",
+    "attraction_details": "Fetching attraction details",
+    "weather": "Checking the weather",
+    "budget": "Estimating budget",
+    "critic": "Reviewing the plan",
+    "finalizer": "Finalizing",
+    "clarify": "Need a clarification",
+}
+
+
+def fetch_plan_streaming(query: str, status) -> dict:
+    """Consume the SSE /query/stream endpoint, updating a status widget per node."""
+    import json
+
+    final: dict = {}
+    with requests.post(
+        f"{st.session_state.backend_url}/query/stream",
+        json=_payload(query),
+        timeout=REQUEST_TIMEOUT,
+        stream=True,
+    ) as resp:
+        resp.raise_for_status()
+        event = None
+        for raw in resp.iter_lines(decode_unicode=True):
+            if not raw:
+                continue
+            if raw.startswith("event:"):
+                event = raw.split(":", 1)[1].strip()
+            elif raw.startswith("data:"):
+                data = json.loads(raw.split(":", 1)[1].strip())
+                if event == "node":
+                    status.update(label=_NODE_LABELS.get(data.get("node"), data.get("node")))
+                elif event == "result":
+                    final = data
+    return final
 
 
 def render_sidebar() -> None:
@@ -147,10 +192,15 @@ def main() -> None:
 
     if query:
         try:
-            with st.spinner("Building your trip..."):
-                st.session_state.plan = fetch_plan(query)
-                st.session_state.selected_day = 1
-                st.session_state.selected_attraction = None
+            with st.status("Building your trip...", expanded=False) as status:
+                try:
+                    st.session_state.plan = fetch_plan_streaming(query, status)
+                except requests.RequestException:
+                    # Fall back to the non-streaming endpoint.
+                    st.session_state.plan = fetch_plan(query)
+                status.update(label="Done", state="complete")
+            st.session_state.selected_day = 1
+            st.session_state.selected_attraction = None
         except requests.HTTPError as exc:
             st.error(f"Backend returned an error: {exc}")
         except requests.RequestException as exc:

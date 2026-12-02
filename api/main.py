@@ -8,6 +8,7 @@ thread pool so the event loop is never blocked).
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import time
@@ -18,7 +19,7 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from agent.graph_builder import GraphBuilder
@@ -156,3 +157,44 @@ async def query_travel_agent(query: QueryRequest, request: Request):
     payload = output.get("final_payload", {}) or {}
     payload.setdefault("request_id", request_id)
     return payload
+
+
+@app.post("/query/stream")
+async def query_travel_agent_stream(query: QueryRequest, request: Request):
+    """Server-Sent Events: emit a `node` event as each graph node finishes, then
+    a final `result` event with the payload. Lets the UI show live progress."""
+    request_id = getattr(request.state, "request_id", uuid.uuid4().hex)
+    graph = getattr(app.state, "graph", None)
+    graph_input = {
+        "user_query": query.question,
+        "messages": [],
+        "duration_days": query.duration_days,
+        "travel_style": query.travel_style,
+        "group_type": query.group_type,
+        "include_budget": query.include_budget,
+        "include_weather": query.include_weather,
+    }
+
+    async def event_stream():
+        if graph is None:
+            yield _sse("error", {"detail": "graph not initialized", "request_id": request_id})
+            return
+        final_payload: dict = {}
+        try:
+            async for update in graph.astream(graph_input, stream_mode="updates"):
+                for node_name, node_state in update.items():
+                    yield _sse("node", {"node": node_name, "request_id": request_id})
+                    if isinstance(node_state, dict) and node_state.get("final_payload"):
+                        final_payload = node_state["final_payload"]
+        except Exception:
+            logger.exception("stream failed", extra={"request_id": request_id})
+            yield _sse("error", {"detail": "internal_error", "request_id": request_id})
+            return
+        final_payload.setdefault("request_id", request_id)
+        yield _sse("result", final_payload)
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+
+def _sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
