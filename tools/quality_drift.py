@@ -1,6 +1,6 @@
 """Compare a recent eval summary against a baseline and flag quality drift.
 
-    python -m tools.quality_drift --baseline evaluation/reports/sample_mocked/summary.json \
+    python -m tools.quality_drift --baseline evaluation/reports/quality_before/summary.json \
         --recent evaluation/reports/<latest>/summary.json --fail-on-drift
 
 Exits non-zero when a watched metric regresses beyond its threshold, so it can
