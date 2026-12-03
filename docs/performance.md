@@ -50,24 +50,27 @@ LLM run-to-run output):
 End-to-end a full itinerary drops from **~124 s to ~34 s (~3.6×)**; the geocode
 node specifically from 94 s to 18 s.
 
-## NOT RUN: full 30-request parallel run (needs Groq capacity)
+## Full 30-request parallel run (measured)
 
-`after_<sha>.json` over all 30 requests is **NOT RUN**: the Groq free tier's
-200,000 tokens-per-day cap was exhausted during development (intake/structurer/
-critic began returning HTTP 429 and producing empty plans). This is a daily
-limit — it resets, or an upgraded tier removes it.
+`benchmarks/results/after_6538212.json` — 30 requests, parallel (workers=8),
+cache off, **OpenAI `gpt-4o-mini`** (used instead of Groq to avoid the free-tier
+daily token cap mid-run):
 
-To produce it once capacity is available (see `docs/needs-from-owner.md`):
+| metric | day-0 baseline (Groq, sequential) | after (parallel) |
+|---|---|---|
+| total latency p50 | 101.1 s | **21.2 s** |
+| total latency p95 | 189.6 s | **54.5 s** |
+| geocode node p50 | 64.1 s | **8.1 s** |
+| discovery node p50 | 13.5 s | **0.28 s** |
+| success | 26/30 | 27/30 (error 10%) |
 
-```bash
-rm -rf .cache
-FANOUT_MAX_WORKERS=1 CACHE_ENABLED=false python -m benchmarks.latency_baseline --label seq
-FANOUT_MAX_WORKERS=8 CACHE_ENABLED=false python -m benchmarks.latency_baseline --label after
-```
-
-The benchmark now counts a request as successful only if it has real geocoded
-content (not just a day skeleton), so a token-starved run reports a high error
-rate instead of flattering latency.
+**Caveat (read honestly):** baseline and after differ in *three* ways at once —
+sequential→parallel, broken→fixed ORS, and Groq→OpenAI. So the ~5× end-to-end
+drop is "day-0 vs now", not pure parallelism. The **clean, isolated**
+parallelism number is the geocode microbenchmark above (**8.4×**, same provider,
+same code, only worker count changed). The after-run's geocode p50 of 8.1 s
+(vs 64 s serial) corroborates it. The 3 failed requests were upstream search/geocode
+rate-limits on free tiers, recorded honestly as a 10% error rate.
 
 ## Parallel graph timeline
 

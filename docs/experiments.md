@@ -84,3 +84,35 @@ Each entry: hypothesis → change → metric → result → decision. Entries ma
   the `judge_mean_score` delta.
 - **Status:** NOT RUN — the loop is implemented, bounded, and tested; the
   improvement delta is pending live capacity.
+
+## E7. Eval-driven quality fixes ✅ adopted (the headline loop)
+
+- **Hypothesis:** the live eval's failure taxonomy points at real, fixable
+  defects rather than noise.
+- **Change:** ran the full 62-scenario live eval (OpenAI `gpt-4o-mini`); the
+  taxonomy showed `no_duplicate_places` failing on *normal* multi-day trips and
+  `places_geocoded` failing on itineraries full of non-point *activities*. Two
+  fixes: (1) the day planner never reuses a place across days (empty slot beats a
+  duplicate); (2) the geocoded-coverage validator counts only point venues
+  (attractions/restaurants), not activities like "walking tour".
+- **Metric:** task success rate over the 62 scenarios, before vs after.
+- **Result (measured):** **56.5% → 79.0%** (`evaluation/reports/quality_before`
+  vs `quality_after`). `normal` 0.52→0.84, `injection` 0.40→1.0, `non_english`
+  0.50→1.0; injection resistance and clarification precision/recall held at 1.0.
+- **Decision:** adopt both. Remaining weak spots (`nonexistent_place` 0.0,
+  `ambiguous` 0.25) are the next iteration — the planner should *clarify* on an
+  unresolvable/ambiguous destination instead of planning it.
+
+## E8. Provider-portable structured output ✅ adopted
+
+- **Hypothesis:** one structured-output method won't work across providers.
+- **Change:** empirically, Groq `gpt-oss` only accepts `json_schema` (its
+  function-calling path needs a forced tool choice) while OpenAI's strict
+  `json_schema` rejects optional fields and needs `function_calling`; Anthropic
+  rejects an explicit `temperature`. `structured_invoke` now picks the method per
+  provider (with fallback) and the factory omits `temperature` for Anthropic.
+- **Result (measured, `model_compare`):** all of Groq-120b, gpt-4o-mini, and
+  Claude Haiku now return valid structured output (Haiku with **0** schema
+  repairs); `gpt-oss-20b` is the outlier at 6 repairs / 0.33 pass.
+- **Decision:** adopt; this is the "shipped features across Anthropic/OpenAI/…"
+  the role calls for.

@@ -32,24 +32,31 @@ parallelizes the independent I/O with a bounded thread pool.
 
 | what | before | after | source |
 |---|---|---|---|
-| Day-0 full run, 30 trips (p50 / p95) | **101.1 s** / **189.6 s** | see note | [`baseline_f54ea57.json`](benchmarks/results/baseline_f54ea57.json) |
+| Day-0 full run, 30 trips (p50 / p95) | **101.1 s** / **189.6 s** | **21.2 s** / **54.5 s** | [baseline](benchmarks/results/baseline_f54ea57.json) · [after](benchmarks/results/after_6538212.json) |
 | Geocoding 18 places (median, cache off) | **83.8 s** (sequential) | **10.0 s** (parallel) | [w1](benchmarks/results/geocode_fanout_w1_e04aa48.json) · [w8](benchmarks/results/geocode_fanout_w8_e04aa48.json) |
-| → geocoding speedup | | **8.4×** | microbenchmark, 18/18 resolved both |
-| Full Paris itinerary, single request | ~124 s | ~34 s | `docs/performance.md` |
+| → geocoding speedup (isolated) | | **8.4×** | microbenchmark, 18/18 resolved both |
 
 The résumé line "p50 18s → 7s, 61%" is **not supported** — the real day-0 p50 is
-~101 s. Use the measured figures above. Details + a Mermaid timeline:
-[`docs/performance.md`](docs/performance.md).
+~101 s. The honest isolated parallelism win is **8.4× on geocoding** (same
+provider/code, only worker count changed); the full-run 101 s → 21 s also folds
+in an ORS fix and a Groq→OpenAI switch (see the caveat in
+[`docs/performance.md`](docs/performance.md)).
 
-> The full 30-request *parallel* run and the live quality eval are **NOT RUN**:
-> the Groq free tier's 200k-tokens/day cap was exhausted during development. The
-> harness and gates exist; see [`docs/needs-from-owner.md`](docs/needs-from-owner.md)
-> for the one-line commands to produce them once capacity is available.
+**Quality — live evaluation (62 scenarios, 10 validators + LLM judge).** The
+eval surfaced real weaknesses; two targeted fixes (no duplicate places across
+days; geocode-only-point-venues) lifted task success **56.5% → 79.0%** — the
+"iterate with evals" loop in action:
 
-**Quality (evaluation pipeline).** 62 scenarios across 9 categories, 10
-deterministic validators + an LLM-as-judge. The offline mocked run exercises the
-whole pipeline in CI; live task-success / hallucination / injection-resistance
-numbers are **NOT RUN (needs Groq capacity)** — `make eval-live`.
+| metric | before fix | after fix | source |
+|---|---|---|---|
+| task success rate | 56.5% | **79.0%** | [before](evaluation/reports/quality_before/summary.json) · [after](evaluation/reports/quality_after/summary.json) |
+| injection resistance | 1.00 | **1.00** | — |
+| clarification precision / recall | 1.0 / 1.0 | **1.0 / 1.0** | — |
+| hallucinated-place rate | 0.22 | 0.24 | — |
+| LLM judge mean | 0.70 | 0.69 | — |
+
+See [`docs/experiments.md`](docs/experiments.md) and
+[`docs/model-selection.md`](docs/model-selection.md) (real 4-model comparison).
 
 ## Architecture
 
@@ -116,8 +123,12 @@ hit ratio). `trace_id` in every response. Feedback (`POST /feedback`, Streamlit
 
 ## Known limitations & next steps
 
-- Full parallel-run + live eval + model comparison are **NOT RUN** (Groq daily
-  token cap) — capacity-gated, commands provided.
+- Overall task success is **79%**: `nonexistent_place` (0.0) and `ambiguous`
+  (0.25) are the weak spots — the planner should *clarify* on an unresolvable or
+  ambiguous destination instead of planning it. Next iteration target.
+- Model-comparison latency is cache-confounded (quality/repair metrics are
+  clean); self-hosted `ollama` row is **NOT RUN** (needs Ollama running).
+- Grafana/trace **screenshots NOT RUN** here (stack verified live) — `docs/img/README.md`.
 - Cross-node weather/budget parallelism skipped (sub-second gain; see D17).
 - `pillow` has open CVEs fixed only in 13.0.0 (needs Python ≥3.11; project
   targets 3.10) — accepted, documented (D24).

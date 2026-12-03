@@ -11,33 +11,40 @@ price is asserted here that wasn't observed at run time.
 
 ## Measured so far
 
-| provider | model | status |
-|---|---|---|
-| groq | openai/gpt-oss-120b | used for all roles in Phases 0-5; works with `json_schema` structured output; occasional schema-repair observed and recovered |
-| groq | openai/gpt-oss-20b | NOT RUN |
-| openai | gpt-4o-mini | NOT RUN (needs `OPENAI_API_KEY`) |
-| anthropic | claude-haiku-4-5 | NOT RUN (needs `ANTHROPIC_API_KEY`) |
-| ollama (self-hosted) | llama3.2:3b | NOT RUN (needs Ollama running) |
+Measured with `benchmarks/model_compare.py` (6 scenarios/model, all LLM roles
+pointed at the candidate; judge fixed; `benchmarks/results/model_compare_*.json`):
 
-> The full cross-model comparison is **NOT RUN**: only a Groq key is available
-> and its daily token cap is exhausted (see `docs/needs-from-owner.md`). Run it
-> with `python -m benchmarks.model_compare --limit 8` once keys/capacity exist;
-> it writes `benchmarks/results/model_compare_<sha>.json`.
+| provider / model | validator pass | judge score | schema repairs | p50 latency\* |
+|---|---|---|---|---|
+| groq `openai/gpt-oss-120b` | **1.00** | 0.77 | 1 | 67 s |
+| groq `openai/gpt-oss-20b` | 0.33 | 0.46 | **6** | 87 s |
+| openai `gpt-4o-mini` | 0.83 | 0.78 | 3 | **11 s** |
+| anthropic `claude-haiku-4-5` | **1.00** | **0.80** | **0** | 36 s |
+| ollama `llama3.2:3b` | NOT RUN (needs Ollama) | | | |
 
-## Recommendation per role (to be confirmed by the comparison above)
+\* **Latency is cache-confounded** — the first model ran cold (geocoding
+counted), later models hit a warm cache, so treat latency as indicative only.
+Quality, judge score, and **schema-repair count are the reliable axes**.
 
-These are principled starting points, configurable per role via env
-(`INTAKE_MODEL`, `STRUCTURE_MODEL`, `PLAN_MODEL`, `CRITIC_MODEL`); the measured
-comparison should confirm or override them:
+### What the data says
 
-- **intake** — small/fast model. The task (parse → `TripRequest`) is easy; favor
-  latency and cost. Candidate: a small hosted model or a self-hosted 3B.
-- **structure** — the hardest LLM step (clean messy text into a strict schema);
-  favor instruction-following + reliable structured output. Candidate: the
-  strongest available (e.g. gpt-oss-120b / a large hosted model).
-- **critic (judge)** — mid-size at temperature 0 for calibrated, consistent
-  scoring; it should be a *different* family from the planner where possible to
-  reduce self-preference bias.
+- **`gpt-oss-20b` is clearly the weakest**: 0.33 pass, lowest judge, and 6
+  schema repairs — a small model struggles with the strict structured output.
+- **`claude-haiku-4-5` is the most reliable**: perfect validator pass, best judge
+  score, and **0 schema repairs** (cleanest structured output of all).
+- **`gpt-4o-mini` is the best latency/quality trade** and the cheapest to run.
+- **`gpt-oss-120b`** is high quality but slow on the free tier.
+
+### Recommendation per role (grounded in the above)
+
+Configurable per role via env (`INTAKE_MODEL`, `STRUCTURE_MODEL`, `CRITIC_MODEL`):
+
+- **intake** — `gpt-4o-mini`: the parse task is easy; favor its speed/cost.
+- **structure** (hardest step) — `claude-haiku-4-5` or `gpt-oss-120b`: both hit
+  1.00 validator pass; Haiku needed 0 repairs, so it is the safest default.
+- **critic / judge** — `claude-haiku-4-5` (best, most consistent judge score),
+  ideally a *different* family from the planner to reduce self-preference bias.
+- **avoid** `gpt-oss-20b` for any structured-output role.
 
 ## Self-hosted (Ollama / vLLM)
 

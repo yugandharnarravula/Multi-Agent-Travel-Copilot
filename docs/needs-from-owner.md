@@ -15,12 +15,12 @@ provided. Until then the related result is marked **NOT RUN (needs X)**.
 Groq, Geoapify, OpenWeatherMap, OpenRouteService, Tavily, ExchangeRate keys are
 already present in `.env` and used for live baselines/evals.
 
-> ⚠️ **Groq free tier is capped at 200,000 tokens/day** and was exhausted
-> during development. This blocks the full 30-request live benchmark, the live
-> eval, and the model comparison until it resets (daily) or you upgrade to a
-> paid Groq tier / point a role at another provider. Everything is built and
-> tested; it is purely capacity-gated. Commands:
-> `make bench` (full 30-request) · `make eval-live` · `python -m benchmarks.model_compare`
+> ✅ **Live runs are DONE** (on OpenAI `gpt-4o-mini`, to avoid Groq's 200k/day
+> cap): 30-request latency benchmark (`after_6538212.json`), 62-scenario live
+> eval before/after quality fixes (`evaluation/reports/quality_{before,after}`),
+> and a 4-model comparison (`model_compare_*.json`). Re-run any with
+> `make bench` · `make eval-live` · `python -m benchmarks.model_compare`.
+> Only the self-hosted `ollama` model-comparison row is still NOT RUN.
 
 Command once added (to `.env`, never the chat):
 `make eval-live` · `python -m benchmarks.model_compare`

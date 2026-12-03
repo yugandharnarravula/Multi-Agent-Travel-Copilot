@@ -27,19 +27,14 @@ def _unique_only(items: list[dict]) -> list[dict]:
 
 
 def _pick_global(pool: list[dict], used_global: set[str], banned_today: set[str]) -> dict | None:
+    # Never reuse a place across days. When the pool is exhausted we return None
+    # and that slot stays empty rather than producing a duplicate itinerary.
     for item in pool:
         key = item["name"].lower()
         if key not in used_global and key not in banned_today:
             used_global.add(key)
             banned_today.add(key)
             return item
-
-    for item in pool:
-        key = item["name"].lower()
-        if key not in banned_today:
-            banned_today.add(key)
-            return item
-
     return None
 
 

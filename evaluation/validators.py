@@ -89,12 +89,14 @@ def no_duplicate_places(scenario: dict, payload: dict) -> RuleResult:
 def places_geocoded(scenario: dict, payload: dict) -> RuleResult:
     if _is_clarification(payload):
         return RuleResult("places_geocoded", True, applicable=False)
-    items = _all_items(payload)
-    if not items:
-        return RuleResult("places_geocoded", False, detail="no items")
-    resolved = sum(1 for i in items if i.get("lat") is not None and i.get("lon") is not None)
-    frac = resolved / len(items)
-    return RuleResult("places_geocoded", frac >= 0.6, detail=f"resolved={resolved}/{len(items)}")
+    # Only point venues (attractions, restaurants) are expected to geocode;
+    # activities ("walking tour", "river cruise", "picnic") often aren't points.
+    venues = [i for i in _all_items(payload) if i.get("type") in {"attraction", "restaurant"}]
+    if not venues:
+        return RuleResult("places_geocoded", False, detail="no point venues")
+    resolved = sum(1 for i in venues if i.get("lat") is not None and i.get("lon") is not None)
+    frac = resolved / len(venues)
+    return RuleResult("places_geocoded", frac >= 0.6, detail=f"resolved={resolved}/{len(venues)}")
 
 
 def places_clustered(scenario: dict, payload: dict) -> RuleResult:

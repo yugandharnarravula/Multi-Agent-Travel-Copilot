@@ -1,0 +1,792 @@
+{
+  "label": "after",
+  "git_sha": "6538212",
+  "timestamp_utc": "2026-12-02T23:44:01.998905+00:00",
+  "mode": "sync",
+  "model_provider": "openai",
+  "fanout_max_workers": 8,
+  "cache_enabled": false,
+  "machine": {
+    "platform": "macOS-26.2-arm64-arm-64bit",
+    "python": "3.10.19",
+    "processor": "arm"
+  },
+  "cache_state": "controlled via CACHE_ENABLED env (benchmarks run with it off)",
+  "n_requests": 30,
+  "n_success": 27,
+  "error_rate": 0.1,
+  "notes": {
+    "tokens": "not instrumented in baseline; LLM token/cost capture added in Phase 5",
+    "fallback": "place search uses Tavily"
+  },
+  "latency_total_s": {
+    "all": {
+      "count": 30,
+      "p50": 21.184,
+      "p95": 54.476,
+      "mean": 23.722,
+      "min": 13.215,
+      "max": 59.71
+    },
+    "success_only": {
+      "count": 27,
+      "p50": 21.622,
+      "p95": 54.476,
+      "mean": 24.311,
+      "min": 13.215,
+      "max": 59.71
+    }
+  },
+  "latency_per_node_s": {
+    "intake": {
+      "count": 30,
+      "p50": 0.614,
+      "p95": 0.913,
+      "mean": 0.636,
+      "min": 0.486,
+      "max": 1.041
+    },
+    "clarify": {
+      "count": 0,
+      "p50": null,
+      "p95": null,
+      "mean": null,
+      "min": null,
+      "max": null
+    },
+    "discovery": {
+      "count": 30,
+      "p50": 0.281,
+      "p95": 4.28,
+      "mean": 1.222,
+      "min": 0.175,
+      "max": 4.856
+    },
+    "structurer": {
+      "count": 30,
+      "p50": 7.723,
+      "p95": 25.108,
+      "mean": 9.408,
+      "min": 3.642,
+      "max": 39.67
+    },
+    "geocode_and_cluster": {
+      "count": 30,
+      "p50": 8.07,
+      "p95": 15.219,
+      "mean": 8.864,
+      "min": 4.675,
+      "max": 22.094
+    },
+    "day_planner": {
+      "count": 30,
+      "p50": 0.895,
+      "p95": 5.317,
+      "mean": 1.261,
+      "min": 0.0,
+      "max": 9.303
+    },
+    "attraction_details": {
+      "count": 30,
+      "p50": 0.0,
+      "p95": 2.276,
+      "mean": 0.589,
+      "min": 0.0,
+      "max": 3.528
+    },
+    "weather": {
+      "count": 30,
+      "p50": 0.299,
+      "p95": 0.314,
+      "mean": 0.302,
+      "min": 0.281,
+      "max": 0.325
+    },
+    "budget": {
+      "count": 30,
+      "p50": 0.0,
+      "p95": 0.291,
+      "mean": 0.059,
+      "min": 0.0,
+      "max": 0.292
+    },
+    "critic": {
+      "count": 30,
+      "p50": 1.31,
+      "p95": 1.832,
+      "mean": 1.367,
+      "min": 0.994,
+      "max": 1.972
+    },
+    "finalizer": {
+      "count": 30,
+      "p50": 0.0,
+      "p95": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    }
+  },
+  "records": [
+    {
+      "question": "Plan a trip to Paris for 3 days",
+      "duration_days": 3,
+      "success": true,
+      "error": null,
+      "total_s": 25.08,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.291,
+        "critic": 0.994,
+        "day_planner": 0.83,
+        "discovery": 0.209,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 15.219,
+        "intake": 0.834,
+        "structurer": 6.385,
+        "weather": 0.296
+      },
+      "days_produced": 3,
+      "places_total": 9,
+      "places_resolved": 6
+    },
+    {
+      "question": "Plan a trip to Tokyo for 5 days",
+      "duration_days": 5,
+      "success": true,
+      "error": null,
+      "total_s": 17.083,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.223,
+        "critic": 1.238,
+        "day_planner": 1.175,
+        "discovery": 0.178,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 4.882,
+        "intake": 0.503,
+        "structurer": 8.572,
+        "weather": 0.299
+      },
+      "days_produced": 5,
+      "places_total": 15,
+      "places_resolved": 12
+    },
+    {
+      "question": "Plan a trip to Rome for 2 days",
+      "duration_days": 2,
+      "success": true,
+      "error": null,
+      "total_s": 26.292,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.219,
+        "critic": 1.447,
+        "day_planner": 0.652,
+        "discovery": 4.28,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 9.419,
+        "intake": 0.681,
+        "structurer": 9.271,
+        "weather": 0.307
+      },
+      "days_produced": 2,
+      "places_total": 6,
+      "places_resolved": 6
+    },
+    {
+      "question": "Plan a trip to Barcelona for 4 days",
+      "duration_days": 4,
+      "success": true,
+      "error": null,
+      "total_s": 26.142,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.249,
+        "critic": 1.459,
+        "day_planner": 1.027,
+        "discovery": 0.184,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 12.414,
+        "intake": 0.641,
+        "structurer": 9.841,
+        "weather": 0.304
+      },
+      "days_produced": 4,
+      "places_total": 12,
+      "places_resolved": 12
+    },
+    {
+      "question": "Plan a trip to London for 3 days",
+      "duration_days": 3,
+      "success": true,
+      "error": null,
+      "total_s": 23.75,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.315,
+        "day_planner": 0.893,
+        "discovery": 0.238,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 12.77,
+        "intake": 0.52,
+        "structurer": 7.717,
+        "weather": 0.281
+      },
+      "days_produced": 3,
+      "places_total": 9,
+      "places_resolved": 9
+    },
+    {
+      "question": "Plan a trip to Bangkok for 6 days",
+      "duration_days": 6,
+      "success": true,
+      "error": null,
+      "total_s": 18.227,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.198,
+        "day_planner": 1.0,
+        "discovery": 0.235,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 5.264,
+        "intake": 0.5,
+        "structurer": 9.717,
+        "weather": 0.307
+      },
+      "days_produced": 6,
+      "places_total": 18,
+      "places_resolved": 13
+    },
+    {
+      "question": "Plan a trip to New York City for 4 days",
+      "duration_days": 4,
+      "success": true,
+      "error": null,
+      "total_s": 25.9,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.0,
+        "day_planner": 1.033,
+        "discovery": 4.088,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 10.435,
+        "intake": 0.492,
+        "structurer": 8.556,
+        "weather": 0.286
+      },
+      "days_produced": 4,
+      "places_total": 12,
+      "places_resolved": 12
+    },
+    {
+      "question": "Plan a trip to Lisbon for 2 days",
+      "duration_days": 2,
+      "success": true,
+      "error": null,
+      "total_s": 26.592,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.432,
+        "day_planner": 0.658,
+        "discovery": 4.194,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 11.671,
+        "intake": 0.595,
+        "structurer": 7.73,
+        "weather": 0.299
+      },
+      "days_produced": 2,
+      "places_total": 6,
+      "places_resolved": 5
+    },
+    {
+      "question": "Plan a trip to Amsterdam for 3 days",
+      "duration_days": 3,
+      "success": false,
+      "error": null,
+      "total_s": 15.194,
+      "node_s": {
+        "attraction_details": 2.273,
+        "budget": 0.0,
+        "critic": 1.052,
+        "day_planner": 0.0,
+        "discovery": 0.316,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 6.164,
+        "intake": 0.614,
+        "structurer": 4.469,
+        "weather": 0.297
+      },
+      "days_produced": 3,
+      "places_total": 18,
+      "places_resolved": 0
+    },
+    {
+      "question": "Plan a trip to Dubai for 5 days",
+      "duration_days": 5,
+      "success": true,
+      "error": null,
+      "total_s": 25.345,
+      "node_s": {
+        "attraction_details": 3.528,
+        "budget": 0.0,
+        "critic": 1.23,
+        "day_planner": 1.897,
+        "discovery": 0.284,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 10.442,
+        "intake": 0.633,
+        "structurer": 7.029,
+        "weather": 0.292
+      },
+      "days_produced": 5,
+      "places_total": 30,
+      "places_resolved": 24
+    },
+    {
+      "question": "Plan a trip to Singapore for 4 days",
+      "duration_days": 4,
+      "success": true,
+      "error": null,
+      "total_s": 21.622,
+      "node_s": {
+        "attraction_details": 2.265,
+        "budget": 0.0,
+        "critic": 1.618,
+        "day_planner": 5.317,
+        "discovery": 0.277,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 6.248,
+        "intake": 0.585,
+        "structurer": 5.001,
+        "weather": 0.299
+      },
+      "days_produced": 4,
+      "places_total": 24,
+      "places_resolved": 20
+    },
+    {
+      "question": "Plan a trip to Istanbul for 3 days",
+      "duration_days": 3,
+      "success": true,
+      "error": null,
+      "total_s": 30.453,
+      "node_s": {
+        "attraction_details": 1.868,
+        "budget": 0.0,
+        "critic": 1.753,
+        "day_planner": 9.303,
+        "discovery": 0.281,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 9.104,
+        "intake": 0.527,
+        "structurer": 7.291,
+        "weather": 0.313
+      },
+      "days_produced": 3,
+      "places_total": 18,
+      "places_resolved": 14
+    },
+    {
+      "question": "Plan a trip to Berlin for 2 days",
+      "duration_days": 2,
+      "success": true,
+      "error": null,
+      "total_s": 15.375,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.237,
+        "critic": 1.234,
+        "day_planner": 0.0,
+        "discovery": 0.216,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 8.771,
+        "intake": 0.603,
+        "structurer": 4.001,
+        "weather": 0.305
+      },
+      "days_produced": 2,
+      "places_total": 6,
+      "places_resolved": 4
+    },
+    {
+      "question": "Plan a trip to Vienna for 3 days",
+      "duration_days": 3,
+      "success": true,
+      "error": null,
+      "total_s": 21.677,
+      "node_s": {
+        "attraction_details": 2.276,
+        "budget": 0.0,
+        "critic": 1.972,
+        "day_planner": 0.916,
+        "discovery": 3.718,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 7.248,
+        "intake": 0.524,
+        "structurer": 4.697,
+        "weather": 0.312
+      },
+      "days_produced": 3,
+      "places_total": 18,
+      "places_resolved": 15
+    },
+    {
+      "question": "Plan a trip to Prague for 4 days",
+      "duration_days": 4,
+      "success": true,
+      "error": null,
+      "total_s": 17.899,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.389,
+        "day_planner": 1.253,
+        "discovery": 0.18,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 4.741,
+        "intake": 1.041,
+        "structurer": 8.988,
+        "weather": 0.297
+      },
+      "days_produced": 4,
+      "places_total": 12,
+      "places_resolved": 10
+    },
+    {
+      "question": "Plan a trip to Kyoto for 3 days",
+      "duration_days": 3,
+      "success": true,
+      "error": null,
+      "total_s": 17.701,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.26,
+        "critic": 1.265,
+        "day_planner": 0.821,
+        "discovery": 0.187,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 6.175,
+        "intake": 0.495,
+        "structurer": 8.174,
+        "weather": 0.314
+      },
+      "days_produced": 3,
+      "places_total": 9,
+      "places_resolved": 7
+    },
+    {
+      "question": "Plan a trip to Sydney for 5 days",
+      "duration_days": 5,
+      "success": true,
+      "error": null,
+      "total_s": 32.463,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.634,
+        "day_planner": 0.853,
+        "discovery": 0.175,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 10.849,
+        "intake": 0.689,
+        "structurer": 17.954,
+        "weather": 0.296
+      },
+      "days_produced": 5,
+      "places_total": 15,
+      "places_resolved": 10
+    },
+    {
+      "question": "Plan a trip to San Francisco for 3 days",
+      "duration_days": 3,
+      "success": true,
+      "error": null,
+      "total_s": 59.71,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.361,
+        "day_planner": 0.897,
+        "discovery": 4.856,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 11.973,
+        "intake": 0.614,
+        "structurer": 39.67,
+        "weather": 0.325
+      },
+      "days_produced": 3,
+      "places_total": 9,
+      "places_resolved": 9
+    },
+    {
+      "question": "Plan a trip to Mumbai for 4 days",
+      "duration_days": 4,
+      "success": true,
+      "error": null,
+      "total_s": 20.165,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.292,
+        "critic": 1.449,
+        "day_planner": 1.017,
+        "discovery": 0.304,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 6.727,
+        "intake": 0.714,
+        "structurer": 9.357,
+        "weather": 0.294
+      },
+      "days_produced": 4,
+      "places_total": 12,
+      "places_resolved": 11
+    },
+    {
+      "question": "Plan a trip to Cairo for 3 days",
+      "duration_days": 3,
+      "success": true,
+      "error": null,
+      "total_s": 27.09,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.286,
+        "day_planner": 0.816,
+        "discovery": 3.454,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 12.076,
+        "intake": 0.508,
+        "structurer": 8.64,
+        "weather": 0.297
+      },
+      "days_produced": 3,
+      "places_total": 9,
+      "places_resolved": 7
+    },
+    {
+      "question": "Plan a trip to Athens for 2 days",
+      "duration_days": 2,
+      "success": false,
+      "error": null,
+      "total_s": 18.73,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.524,
+        "day_planner": 0.0,
+        "discovery": 0.286,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 8.508,
+        "intake": 0.615,
+        "structurer": 7.486,
+        "weather": 0.299
+      },
+      "days_produced": 2,
+      "places_total": 6,
+      "places_resolved": 0
+    },
+    {
+      "question": "Plan a trip to Seoul for 5 days",
+      "duration_days": 5,
+      "success": true,
+      "error": null,
+      "total_s": 18.187,
+      "node_s": {
+        "attraction_details": 1.321,
+        "budget": 0.0,
+        "critic": 1.202,
+        "day_planner": 1.208,
+        "discovery": 0.282,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 7.349,
+        "intake": 0.536,
+        "structurer": 5.953,
+        "weather": 0.314
+      },
+      "days_produced": 5,
+      "places_total": 30,
+      "places_resolved": 23
+    },
+    {
+      "question": "Plan a trip to Mexico City for 4 days",
+      "duration_days": 4,
+      "success": true,
+      "error": null,
+      "total_s": 54.476,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.286,
+        "day_planner": 1.007,
+        "discovery": 3.752,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 22.094,
+        "intake": 0.913,
+        "structurer": 25.108,
+        "weather": 0.299
+      },
+      "days_produced": 4,
+      "places_total": 12,
+      "places_resolved": 9
+    },
+    {
+      "question": "Plan a trip to Edinburgh for 2 days",
+      "duration_days": 2,
+      "success": true,
+      "error": null,
+      "total_s": 19.54,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.586,
+        "day_planner": 0.639,
+        "discovery": 0.281,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 6.197,
+        "intake": 0.718,
+        "structurer": 9.796,
+        "weather": 0.31
+      },
+      "days_produced": 2,
+      "places_total": 6,
+      "places_resolved": 4
+    },
+    {
+      "question": "Plan a trip to Marrakech for 3 days",
+      "duration_days": 3,
+      "success": true,
+      "error": null,
+      "total_s": 15.511,
+      "node_s": {
+        "attraction_details": 1.861,
+        "budget": 0.0,
+        "critic": 1.373,
+        "day_planner": 0.842,
+        "discovery": 0.281,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 4.675,
+        "intake": 0.62,
+        "structurer": 5.541,
+        "weather": 0.306
+      },
+      "days_produced": 3,
+      "places_total": 18,
+      "places_resolved": 15
+    },
+    {
+      "question": "Plan a trip to Vancouver for 4 days",
+      "duration_days": 4,
+      "success": false,
+      "error": null,
+      "total_s": 21.328,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.233,
+        "day_planner": 0.0,
+        "discovery": 0.189,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 6.425,
+        "intake": 0.666,
+        "structurer": 12.52,
+        "weather": 0.284
+      },
+      "days_produced": 4,
+      "places_total": 12,
+      "places_resolved": 0
+    },
+    {
+      "question": "Plan a trip to Budapest for 3 days",
+      "duration_days": 3,
+      "success": true,
+      "error": null,
+      "total_s": 18.852,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.832,
+        "day_planner": 0.838,
+        "discovery": 0.182,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 7.633,
+        "intake": 0.738,
+        "structurer": 7.306,
+        "weather": 0.311
+      },
+      "days_produced": 3,
+      "places_total": 9,
+      "places_resolved": 8
+    },
+    {
+      "question": "Plan a trip to Hanoi for 5 days",
+      "duration_days": 5,
+      "success": true,
+      "error": null,
+      "total_s": 21.039,
+      "node_s": {
+        "attraction_details": 2.272,
+        "budget": 0.0,
+        "critic": 1.246,
+        "day_planner": 1.228,
+        "discovery": 0.189,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 8.897,
+        "intake": 0.486,
+        "structurer": 6.411,
+        "weather": 0.298
+      },
+      "days_produced": 5,
+      "places_total": 30,
+      "places_resolved": 25
+    },
+    {
+      "question": "Plan a trip to Copenhagen for 2 days",
+      "duration_days": 2,
+      "success": true,
+      "error": null,
+      "total_s": 13.215,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.111,
+        "day_planner": 0.652,
+        "discovery": 0.208,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 4.892,
+        "intake": 0.603,
+        "structurer": 5.428,
+        "weather": 0.309
+      },
+      "days_produced": 2,
+      "places_total": 6,
+      "places_resolved": 6
+    },
+    {
+      "question": "Plan a trip to Buenos Aires for 4 days",
+      "duration_days": 4,
+      "success": true,
+      "error": null,
+      "total_s": 17.024,
+      "node_s": {
+        "attraction_details": 0.0,
+        "budget": 0.0,
+        "critic": 1.306,
+        "day_planner": 1.046,
+        "discovery": 3.158,
+        "finalizer": 0.0,
+        "geocode_and_cluster": 6.666,
+        "intake": 0.886,
+        "structurer": 3.642,
+        "weather": 0.306
+      },
+      "days_produced": 4,
+      "places_total": 12,
+      "places_resolved": 11
+    }
+  ]
+}

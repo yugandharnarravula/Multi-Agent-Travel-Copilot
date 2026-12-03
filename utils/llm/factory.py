@@ -76,8 +76,15 @@ def build_chat_model(
     if provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
 
-        anthropic_opts: dict[str, Any] = {"api_key": _secret(os.getenv("ANTHROPIC_API_KEY")), "timeout": timeout}
-        return ChatAnthropic(**anthropic_opts, **common)
+        # Newer Claude models reject an explicit `temperature` ("Extra inputs are
+        # not permitted"), so omit it for Anthropic.
+        anthropic_opts: dict[str, Any] = {
+            "api_key": _secret(os.getenv("ANTHROPIC_API_KEY")),
+            "timeout": timeout,
+            "model": model_id,
+            "max_retries": max_retries,
+        }
+        return ChatAnthropic(**anthropic_opts)
 
     # ollama / vllm (OpenAI-compatible, self-hosted)
     base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")

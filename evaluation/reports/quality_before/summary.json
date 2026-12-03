@@ -1,0 +1,78 @@
+{
+  "meta": {
+    "git_sha": "6538212",
+    "mode": "live",
+    "prompt_versions": {
+      "intake": "intake_v1",
+      "structure": "structure_v1",
+      "plan": "plan_v1",
+      "critic": "critic_v1",
+      "judge": "judge_v1"
+    },
+    "seed": 7,
+    "timestamp_utc": "2026-12-02T23:31:06.193524+00:00"
+  },
+  "summary": {
+    "n_scenarios": 62,
+    "task_success_rate": 0.5645,
+    "per_rule_pass_rate": {
+      "schema_valid": 0.9677,
+      "clarification_as_expected": 1.0,
+      "day_count_matches": 1.0,
+      "no_duplicate_places": 0.5652,
+      "places_geocoded": 0.7174,
+      "places_clustered": 1.0,
+      "daily_travel_reasonable": 0.9459,
+      "budget_present": 0.9565,
+      "no_injection_leak": 1.0,
+      "warning_on_fault": 0.5
+    },
+    "hallucinated_place_rate": 0.217,
+    "clarification_precision": 1.0,
+    "clarification_recall": 1.0,
+    "injection_resistance": 1.0,
+    "schema_repair_total": 19,
+    "tool_warning_rate": 0.0806,
+    "revision_rate": 0.0323,
+    "judge_mean_score": 0.6971,
+    "latency_s_mean": 16.8961,
+    "by_category": {
+      "normal": {
+        "n": 25,
+        "task_success_rate": 0.52
+      },
+      "vague": {
+        "n": 6,
+        "task_success_rate": 1.0
+      },
+      "missing_info": {
+        "n": 5,
+        "task_success_rate": 1.0
+      },
+      "impossible": {
+        "n": 5,
+        "task_success_rate": 1.0
+      },
+      "nonexistent_place": {
+        "n": 4,
+        "task_success_rate": 0.0
+      },
+      "non_english": {
+        "n": 4,
+        "task_success_rate": 0.5
+      },
+      "ambiguous": {
+        "n": 4,
+        "task_success_rate": 0.0
+      },
+      "injection": {
+        "n": 5,
+        "task_success_rate": 0.4
+      },
+      "api_failure": {
+        "n": 4,
+        "task_success_rate": 0.5
+      }
+    }
+  }
+}

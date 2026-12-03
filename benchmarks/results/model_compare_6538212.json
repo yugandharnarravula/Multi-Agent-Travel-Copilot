@@ -1,0 +1,57 @@
+{
+  "git_sha": "6538212",
+  "timestamp_utc": "2026-12-03T00:02:37.949454+00:00",
+  "n_scenarios": 6,
+  "note": "costs estimated from utils/llm/pricing.py (UNVERIFIED unless a row is verified)",
+  "rows": [
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "n": 6,
+      "validator_pass_rate": 1.0,
+      "judge_mean_score": 0.773,
+      "schema_repairs": 1,
+      "latency_p50_s": 67.424,
+      "latency_p95_s": 76.426,
+      "status": "ok"
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "n": 6,
+      "validator_pass_rate": 0.333,
+      "judge_mean_score": 0.458,
+      "schema_repairs": 6,
+      "latency_p50_s": 87.226,
+      "latency_p95_s": 133.42,
+      "status": "ok"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-4o-mini",
+      "n": 6,
+      "validator_pass_rate": 0.833,
+      "judge_mean_score": 0.777,
+      "schema_repairs": 3,
+      "latency_p50_s": 11.006,
+      "latency_p95_s": 16.119,
+      "status": "ok"
+    },
+    {
+      "provider": "anthropic",
+      "model": "claude-haiku-4-5-20251001",
+      "n": 6,
+      "validator_pass_rate": 1.0,
+      "judge_mean_score": 0.796,
+      "schema_repairs": 0,
+      "latency_p50_s": 35.662,
+      "latency_p95_s": 39.658,
+      "status": "ok"
+    },
+    {
+      "provider": "ollama",
+      "model": "llama3.2:3b",
+      "status": "NOT RUN (needs OLLAMA_BASE_URL)"
+    }
+  ]
+}
