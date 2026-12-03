@@ -76,3 +76,10 @@ exclude = "(^|/)(\\.venv|build|dist)/"
 # uvicorn is the runtime ASGI server (run via CLI, never imported);
 # filelock is a deliberate transitive-CVE security floor, not a direct import.
 DEP002 = ["uvicorn", "filelock"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["live: tests that hit real external APIs (deselected by default in CI)"]
