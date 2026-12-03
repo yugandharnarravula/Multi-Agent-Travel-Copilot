@@ -87,6 +87,21 @@ def _style_transport_base(style: str) -> float:
     return 15.0
 
 
+# Assumed party size and hotel rooms per group type. Meals/activities/transport
+# scale with headcount; hotel scales with rooms (two guests share a room).
+_GROUP_SIZING = {
+    "solo": (1, 1),
+    "couple": (2, 1),
+    "family": (4, 2),
+    "friends": (3, 2),
+    "business": (1, 1),
+}
+
+
+def _group_sizing(group: str) -> tuple[int, int]:
+    return _GROUP_SIZING.get((group or "").lower().strip(), (1, 1))
+
+
 def _is_lunch_item(item: dict) -> bool:
     if item.get("type") != "restaurant":
         return False
@@ -105,8 +120,11 @@ def budget_node_factory(currency_tool):
     def budget_node(state: AtlasState) -> AtlasState:
         days = state.get("duration_days", 3)
         style = state.get("travel_style", "balanced")
+        group_type = state.get("group_type", "solo")
+        party, rooms = _group_sizing(group_type)
         index_value = _destination_cost_index(state)
 
+        # Per-person-per-day rates (hotel is per room-night).
         hotel_per_night = _style_hotel_base(style) * index_value
         lunch_base, dinner_base = _style_food_base(style)
         lunch_cost = lunch_base * index_value
@@ -114,8 +132,14 @@ def budget_node_factory(currency_tool):
         activity_cost = _style_activity_base(style) * index_value
         transport_cost = _style_transport_base(style) * index_value
 
+        # Per-day displayed figures scaled for the group (rooms / headcount).
+        hotel_per_day = hotel_per_night * rooms
+        meals_per_day = (lunch_cost + dinner_cost) * party
+        activity_per_day = activity_cost * party
+        transport_per_day = transport_cost * party
+
         day_plans = state.get("day_plans", [])
-        hotel_total = hotel_per_night * days
+        hotel_total = hotel_per_night * days * rooms
 
         total_lunch = 0.0
         total_dinner = 0.0
@@ -130,13 +154,13 @@ def budget_node_factory(currency_tool):
             has_activity = any(i.get("type") == "activity" for i in items)
 
             if has_lunch:
-                total_lunch += lunch_cost
+                total_lunch += lunch_cost * party
             if has_dinner:
-                total_dinner += dinner_cost
+                total_dinner += dinner_cost * party
             if has_activity:
-                total_activity += activity_cost
+                total_activity += activity_cost * party
 
-            total_transport += transport_cost
+            total_transport += transport_cost * party
 
         total_cost = hotel_total + total_lunch + total_dinner + total_activity + total_transport
         food_total = total_lunch + total_dinner
@@ -183,14 +207,15 @@ def budget_node_factory(currency_tool):
         total_low = total_cost * 0.85
         total_high = total_cost * 1.2
 
+        party_label = f"{party} person" if party == 1 else f"{party} people"
         lines = [
-            f"Estimated cost (planning estimate, {style_label} style - not live prices)",
+            f"Estimated cost (planning estimate, {style_label} style, {group_type} / {party_label} - not live prices)",
             "",
             f"Per day ({ccy}):",
-            f"  Hotel:      {rng(hotel_per_night)}",
-            f"  Meals:      {rng(lunch_cost + dinner_cost)}",
-            f"  Activities: {rng(activity_cost)}",
-            f"  Transport:  {rng(transport_cost)}",
+            f"  Hotel:      {rng(hotel_per_day)}",
+            f"  Meals:      {rng(meals_per_day)}",
+            f"  Activities: {rng(activity_per_day)}",
+            f"  Transport:  {rng(transport_per_day)}",
             "",
             f"Trip total ({days} day{'s' if days != 1 else ''}): "
             f"{total_low * rate:,.0f}-{total_high * rate:,.0f} {ccy}",
@@ -205,8 +230,8 @@ def budget_node_factory(currency_tool):
 
         lines += [
             "",
-            "Assumptions: mid-range stay for the chosen style, ~2 meals/day, local",
-            "transport with short taxis. Actual prices vary by season and bookings.",
+            f"Assumptions: {party_label} in {rooms} room{'s' if rooms != 1 else ''}, ~2 meals/day,",
+            "local transport with short taxis. Actual prices vary by season and bookings.",
         ]
 
         return {"budget": "\n".join(lines), "warnings": warnings}
