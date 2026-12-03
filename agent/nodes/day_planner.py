@@ -100,13 +100,13 @@ def day_planner_node_factory(ors_client):
             # just one. Once the unique pool is exhausted we allow a place to
             # reappear on a different day rather than show a near-empty day.
             if len(chosen) < 3:
-                for item in attractions:
+                for cand in attractions:
                     if len(chosen) >= 3:
                         break
-                    if item["name"].lower() in used_today:
+                    if cand["name"].lower() in used_today:
                         continue
-                    used_today.add(item["name"].lower())
-                    chosen.append(item)
+                    used_today.add(cand["name"].lower())
+                    chosen.append(cand)
 
             lunch = _pick_global(lunch_pool, used_restaurants_global, used_today)
             dinner = _pick_global(dinner_pool, used_restaurants_global, used_today)
@@ -115,16 +115,14 @@ def day_planner_node_factory(ors_client):
             if activity_pool:
                 activity = _pick_global(activity_pool, used_activities_global, used_today)
 
-            a1 = chosen[0] if len(chosen) > 0 else None
-            a2 = chosen[1] if len(chosen) > 1 else None
-            a3 = chosen[2] if len(chosen) > 2 else None
+            picks: list[dict | None] = [chosen[i] if i < len(chosen) else None for i in range(3)]
 
             items = []
             for item_type, slot, item in [
-                ("attraction", "Morning", a1),
+                ("attraction", "Morning", picks[0]),
                 ("restaurant", "Lunch", lunch),
-                ("attraction", "Afternoon", a2),
-                ("attraction", "Late Afternoon", a3),
+                ("attraction", "Afternoon", picks[1]),
+                ("attraction", "Late Afternoon", picks[2]),
                 ("restaurant", "Dinner", dinner),
                 ("activity", "Evening", activity),
             ]:
@@ -167,7 +165,7 @@ def day_planner_node_factory(ors_client):
             day_plans.append(
                 {
                     "day": day + 1,
-                    "title": _day_title(a1, a2, a3, destination),
+                    "title": _day_title(picks[0], picks[1], picks[2], destination),
                     "items": items,
                     "route_segments": route_segments,
                 }
