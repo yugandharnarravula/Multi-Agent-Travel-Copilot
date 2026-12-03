@@ -44,6 +44,9 @@ logger = logging.getLogger("atlas_api")
 MODEL_PROVIDER = os.getenv("MODEL_PROVIDER", "groq")
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ALLOW_ORIGINS", "http://localhost:8501").split(",") if o.strip()]
 RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MIN", "30"))
+# If set, /metrics requires `Authorization: Bearer <token>` (Grafana Cloud scrape
+# sends it). Empty = open (local/dev).
+METRICS_AUTH_TOKEN = os.getenv("METRICS_AUTH_TOKEN", "")
 
 # Dependencies whose keys gate a working plan (checked by /ready).
 _REQUIRED_KEYS = ["GEOAPIFY_API_KEY", "OPENROUTESERVICE_API_KEY", "OPENWEATHERMAP_API_KEY"]
@@ -127,7 +130,9 @@ async def request_context(request: Request, call_next):
 
 
 @app.get("/metrics")
-async def metrics():
+async def metrics(request: Request):
+    if METRICS_AUTH_TOKEN and request.headers.get("Authorization") != f"Bearer {METRICS_AUTH_TOKEN}":
+        return JSONResponse(status_code=401, content={"error": "unauthorized"})
     return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
 
 

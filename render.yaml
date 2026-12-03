@@ -1,0 +1,55 @@
+# Render Blueprint for the FastAPI backend.
+# Create the service: Render dashboard -> New -> Blueprint -> pick this repo.
+# All `sync: false` vars are SECRETS — set them in the Render dashboard, never here.
+services:
+  - type: web
+    name: travel-copilot-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter # paid, always-on (no cold start); change in the dashboard if needed
+    healthCheckPath: /health
+    autoDeploy: false # deploy on demand; flip to true for push-to-deploy
+    envVars:
+      # ---- non-secret config ----
+      - key: MODEL_PROVIDER
+        value: openai # OpenAI gpt-4o-mini: reliable + no daily token cap (unlike Groq free)
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LOG_CONTENT
+        value: "false"
+      - key: RATE_LIMIT_PER_MIN
+        value: "30"
+      # ---- secrets: set these in the Render dashboard (sync:false keeps them out of git) ----
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEOAPIFY_API_KEY
+        sync: false
+      - key: OPENROUTESERVICE_API_KEY
+        sync: false
+      - key: OPENWEATHERMAP_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: EXCHANGE_RATE_API_KEY
+        sync: false
+      # optional extra providers / model comparison
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # ---- cross-origin (set to your Streamlit app URL after B3) ----
+      - key: CORS_ALLOW_ORIGINS
+        sync: false
+      # ---- protect /metrics (Grafana Cloud sends this as a bearer token) ----
+      - key: METRICS_AUTH_TOKEN
+        sync: false
+      # ---- Langfuse OTLP traces (set after A10) ----
+      - key: OTEL_EXPORTER_OTLP_ENDPOINT
+        sync: false
+      - key: OTEL_EXPORTER_OTLP_HEADERS
+        sync: false

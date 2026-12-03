@@ -5,7 +5,22 @@ import os
 import requests
 import streamlit as st
 
-BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
+
+def resolve_backend_url() -> str:
+    """Backend URL from Streamlit Cloud secrets, then env, then localhost.
+
+    On Streamlit Community Cloud set `BACKEND_URL` in the app's Secrets; locally
+    it falls back to the BACKEND_URL env var or localhost.
+    """
+    try:
+        if "BACKEND_URL" in st.secrets:
+            return str(st.secrets["BACKEND_URL"]).rstrip("/")
+    except Exception:
+        pass  # no secrets.toml configured (e.g. local dev)
+    return os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
+
+
+BACKEND_URL = resolve_backend_url()
 REQUEST_TIMEOUT = 180
 
 st.set_page_config(page_title="Trip Planner", page_icon="🌍", layout="wide")

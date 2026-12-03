@@ -1,0 +1,7 @@
+# Slim dependency set for the Streamlit Community Cloud UI ONLY.
+# Streamlit Cloud searches the entrypoint's directory first, so this overrides
+# the heavy backend requirements.txt at the repo root. Versions pinned to match
+# uv.lock. The UI only needs to call the backend over HTTP and draw a map.
+streamlit==1.65.0
+requests==2.34.2
+pandas==2.3.0

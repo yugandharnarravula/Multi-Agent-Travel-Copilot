@@ -80,6 +80,17 @@ def test_metrics_endpoint(client) -> None:
     assert "atlas_requests_total" in r.text
 
 
+def test_metrics_requires_token_when_set(client, monkeypatch) -> None:
+    import api.main as main
+
+    monkeypatch.setattr(main, "METRICS_AUTH_TOKEN", "secret-token")
+    assert client.get("/metrics").status_code == 401
+    assert client.get("/metrics", headers={"Authorization": "Bearer wrong"}).status_code == 401
+    ok = client.get("/metrics", headers={"Authorization": "Bearer secret-token"})
+    assert ok.status_code == 200
+    assert "atlas_requests_total" in ok.text
+
+
 def test_query_returns_trace_id_and_feedback_roundtrip(client) -> None:
     r = client.post("/query", json={"question": "Plan a trip to Paris for 3 days"})
     trace_id = r.json()["trace_id"]
