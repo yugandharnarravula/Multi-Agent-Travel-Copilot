@@ -136,6 +136,19 @@ async def metrics(request: Request):
     return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
 
 
+@app.get("/")
+async def root():
+    """Friendly landing payload so the bare URL isn't a 404."""
+    return {
+        "service": "Multi-Agent Travel Copilot API",
+        "status": "ok" if getattr(app.state, "graph", None) else "degraded",
+        "docs": "/docs",
+        "health": "/health",
+        "app": "https://multi-agent-travel-copilot.streamlit.app",
+        "endpoints": ["/health", "/ready", "/query", "/query/stream", "/feedback", "/metrics"],
+    }
+
+
 @app.get("/health")
 async def health_check():
     """Liveness: is the process up and the graph built?"""
