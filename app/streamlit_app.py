@@ -25,6 +25,53 @@ REQUEST_TIMEOUT = 180
 
 st.set_page_config(page_title="Trip Planner", page_icon="🌍", layout="wide")
 
+_TYPE_ICON = {"attraction": "📍", "restaurant": "🍽️", "activity": "🎭"}
+_SLOT_ICON = {
+    "Morning": "🌅",
+    "Lunch": "🥗",
+    "Afternoon": "☀️",
+    "Late Afternoon": "🌇",
+    "Dinner": "🍷",
+    "Evening": "✨",
+}
+
+
+def inject_css() -> None:
+    st.markdown(
+        """
+        <style>
+          :root { --accent: #ff5a5f; --accent2: #ff8e53; }
+          .block-container { padding-top: 2.2rem; max-width: 1200px; }
+          /* Hero header */
+          .trip-hero {
+            background: linear-gradient(120deg, var(--accent) 0%, var(--accent2) 100%);
+            border-radius: 18px; padding: 1.6rem 1.8rem; margin-bottom: 1.2rem;
+            box-shadow: 0 8px 28px rgba(255,90,95,.25);
+          }
+          .trip-hero h1 { color: #fff; margin: 0; font-size: 2.1rem; font-weight: 800; letter-spacing:-.5px;}
+          .trip-chips { margin-top: .7rem; }
+          .chip {
+            display:inline-block; background: rgba(255,255,255,.22); color:#fff;
+            padding: .28rem .8rem; border-radius: 999px; font-size:.86rem;
+            font-weight:600; margin-right:.5rem; backdrop-filter: blur(4px);
+          }
+          /* Itinerary cards */
+          div[data-testid="stVerticalBlockBorderWrapper"] {
+            border-radius: 14px !important; transition: transform .12s ease, box-shadow .12s ease;
+          }
+          div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+            transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.18);
+          }
+          .slot-tag { color: var(--accent); font-weight:700; font-size:.78rem; text-transform:uppercase; letter-spacing:.5px;}
+          .place-name { font-size:1.08rem; font-weight:700; margin:.1rem 0 .15rem; }
+          /* Day buttons */
+          section[data-testid="stSidebar"] { background: #0f1116; }
+          .stButton>button { border-radius: 10px; font-weight:600; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
 
 def init_state() -> None:
     defaults = {
@@ -106,6 +153,8 @@ def fetch_plan_streaming(query: str, status) -> dict:
 
 def render_sidebar() -> None:
     with st.sidebar:
+        st.markdown("## 🧭 Trip Planner")
+        st.caption("Set your preferences, then describe your trip below.")
         st.subheader("Travel Preferences")
         st.selectbox("Travel Style", ["balanced", "budget", "luxury"], key="travel_style")
         st.selectbox("Group Type", ["solo", "couple", "family", "friends"], key="group_type")
@@ -139,14 +188,30 @@ def render_feedback(plan: dict) -> None:
 
 
 def render_summary(plan: dict) -> None:
-    st.header(plan.get("destination", "Trip").title())
+    dest = plan.get("destination", "Trip").title()
+    days = plan.get("duration_days") or st.session_state.duration_days
+    style = st.session_state.travel_style
+    group = st.session_state.group_type
+    st.markdown(
+        f"""
+        <div class="trip-hero">
+          <h1>🌍 {dest}</h1>
+          <div class="trip-chips">
+            <span class="chip">🗓️ {days} days</span>
+            <span class="chip">✨ {style.title()}</span>
+            <span class="chip">👥 {group.title()}</span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     c1, c2 = st.columns(2)
     with c1, st.container(border=True):
-        st.markdown("**Weather**")
+        st.markdown("**🌤️ Weather**")
         st.write(plan.get("weather") or "Not available.")
     with c2, st.container(border=True):
-        st.markdown("**Budget**")
+        st.markdown("**💰 Budget**")
         st.write(plan.get("budget") or "Not available.")
 
 
@@ -207,8 +272,14 @@ def render_days(plan: dict) -> None:
             with st.container(border=True):
                 top_left, top_right = st.columns([3, 1])
                 with top_left:
-                    st.caption(item["type"].title())
-                    st.write(item["name"])
+                    slot = item.get("slot", "")
+                    icon = _TYPE_ICON.get(item["type"], "📍")
+                    slot_icon = _SLOT_ICON.get(slot, "")
+                    st.markdown(
+                        f"<span class='slot-tag'>{slot_icon} {slot} · {item['type'].title()}</span>"
+                        f"<div class='place-name'>{icon} {item['name']}</div>",
+                        unsafe_allow_html=True,
+                    )
                     if item.get("address"):
                         st.caption(item["address"])
                     elif item.get("summary"):
@@ -238,6 +309,7 @@ def render_days(plan: dict) -> None:
 
 def main() -> None:
     init_state()
+    inject_css()
     render_sidebar()
 
     query = st.chat_input("Plan my trip...")

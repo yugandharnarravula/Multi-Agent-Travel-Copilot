@@ -139,42 +139,68 @@ def budget_node_factory(currency_tool):
             total_transport += transport_cost
 
         total_cost = hotel_total + total_lunch + total_dinner + total_activity + total_transport
+        food_total = total_lunch + total_dinner
         daily_budget = total_cost / max(days, 1)
 
-        budget_summary = (
-            f"Approx hotel cost: {hotel_total:.2f} USD\n"
-            f"Approx lunch total: {total_lunch:.2f} USD\n"
-            f"Approx dinner total: {total_dinner:.2f} USD\n"
-            f"Approx activities total: {total_activity:.2f} USD\n"
-            f"Approx local transport total: {total_transport:.2f} USD\n"
-            f"Approx total cost: {total_cost:.2f} USD\n"
-            f"Approx daily budget: {daily_budget:.2f} USD"
-        )
+        # These are modelled figures (style base rate x local cost index), not live
+        # prices, so we present each line as a range rather than a false-precision
+        # single number. LOW/HIGH bracket the point estimate by about -15%/+20%.
+        def rng(point: float) -> str:
+            return f"{point * 0.85:,.0f}-{point * 1.2:,.0f}"
+
+        style_label = style if style in {"budget", "luxury"} else "balanced"
+        total_low = total_cost * 0.85
+        total_high = total_cost * 1.2
+
+        lines = [
+            f"Estimated cost (planning estimate, {style_label} style - not live prices)",
+            "",
+            "Per day:",
+            f"  Hotel:      {rng(hotel_per_night)} USD",
+            f"  Meals:      {rng(lunch_cost + dinner_cost)} USD",
+            f"  Activities: {rng(activity_cost)} USD",
+            f"  Transport:  {rng(transport_cost)} USD",
+            "",
+            f"Trip total ({days} day{'s' if days != 1 else ''}): {total_low:,.0f}-{total_high:,.0f} USD",
+            f"  - Hotel:      {rng(hotel_total)} USD",
+            f"  - Food:       {rng(food_total)} USD",
+            f"  - Activities: {rng(total_activity)} USD",
+            f"  - Transport:  {rng(total_transport)} USD",
+            f"  - Daily avg:  {rng(daily_budget)} USD",
+        ]
 
         destination_geo = state.get("structured_places", {}).get("destination_geo", {})
         country = str(destination_geo.get("country", "")).lower().strip()
         warnings = list(state.get("warnings", []))
 
-        try:
-            if country == "india":
-                converted = currency_tool.currency_converter_tool_list[0].invoke(
-                    {"amount": total_cost, "from_currency": "USD", "to_currency": "INR"}
+        currency_map = {
+            "india": "INR",
+            "france": "EUR",
+            "germany": "EUR",
+            "italy": "EUR",
+            "spain": "EUR",
+            "japan": "JPY",
+        }
+        target_ccy = currency_map.get(country)
+        if target_ccy:
+            try:
+                low = currency_tool.currency_converter_tool_list[0].invoke(
+                    {"amount": total_low, "from_currency": "USD", "to_currency": target_ccy}
                 )
-                budget_summary += f"\nApprox total cost in INR: {converted:.2f}"
-            elif country in {"france", "germany", "italy", "spain"}:
-                converted = currency_tool.currency_converter_tool_list[0].invoke(
-                    {"amount": total_cost, "from_currency": "USD", "to_currency": "EUR"}
+                high = currency_tool.currency_converter_tool_list[0].invoke(
+                    {"amount": total_high, "from_currency": "USD", "to_currency": target_ccy}
                 )
-                budget_summary += f"\nApprox total cost in EUR: {converted:.2f}"
-            elif country == "japan":
-                converted = currency_tool.currency_converter_tool_list[0].invoke(
-                    {"amount": total_cost, "from_currency": "USD", "to_currency": "JPY"}
-                )
-                budget_summary += f"\nApprox total cost in JPY: {converted:.2f}"
-        except Exception as exc:
-            logger.warning("currency conversion failed: %s", exc)
-            warnings.append("budget: currency conversion unavailable; showing USD only")
+                lines.append(f"  - In {target_ccy}:    {low:,.0f}-{high:,.0f}")
+            except Exception as exc:
+                logger.warning("currency conversion failed: %s", exc)
+                warnings.append("budget: currency conversion unavailable; showing USD only")
 
-        return {"budget": budget_summary, "warnings": warnings}
+        lines += [
+            "",
+            "Assumptions: mid-range stay for the chosen style, ~2 meals/day, local",
+            "transport with short taxis. Actual prices vary by season and bookings.",
+        ]
+
+        return {"budget": "\n".join(lines), "warnings": warnings}
 
     return budget_node

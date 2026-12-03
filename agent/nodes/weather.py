@@ -43,7 +43,12 @@ def weather_node_factory(weather_tool):
         if "Could not fetch" in current_weather or "unavailable" in forecast.lower():
             warnings.append(f"weather: forecast unavailable for {destination}; showing what is available")
 
-        weather_text = f"{current_weather}\n\nForecast for {days} day(s):\n{forecast}"
+        weather_text = (
+            f"Current conditions: {current_weather}\n\n"
+            f"Near-term forecast (next {days} day{'s' if days != 1 else ''}):\n{forecast}\n\n"
+            "Note: this is a short-range forecast (reliable ~5 days out), not a "
+            "prediction for your exact travel dates."
+        )
 
         if trip_start_date:
             try:
@@ -53,8 +58,8 @@ def weather_node_factory(weather_tool):
 
                 if delta_days > 5:
                     weather_text += (
-                        f"\n\nDetailed forecast for {trip_start_date} is not available yet. "
-                        f"Showing the nearest available forecast window instead."
+                        f"\n\nYour trip starts {trip_start_date}, which is beyond the 5-day "
+                        f"forecast window - showing the nearest available outlook instead."
                     )
                 elif delta_days >= 0:
                     weather_text += f"\n\nTrip start date: {trip_start_date}"

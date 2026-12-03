@@ -98,11 +98,20 @@ def intake_node_factory(llm):
         req: TripRequest = result.value  # type: ignore[assignment]
         days = req.duration_days or default_days
 
-        # The LLM may flag clarification; enforce our own guards regardless.
+        # Deterministic guards always run (missing destination, or an explicitly
+        # typed duration that's out of range).
         guard_clar, guard_missing, guard_q = _apply_guards(req.destination, req.duration_days)
-        needs_clar = req.needs_clarification or guard_clar
-        missing = list(dict.fromkeys([*req.missing_info, *guard_missing]))
-        question = req.clarification_question or guard_q
+
+        # The UI's sidebar always supplies a valid duration, style and group, so
+        # we never clarify about those. Only honor the LLM's clarification when
+        # it's about the destination (missing or too ambiguous to geocode).
+        dest = (req.destination or "").strip()
+        dest_missing = not dest or dest.lower() == _PLACEHOLDER_DEST
+        llm_dest_clar = bool(req.needs_clarification and dest_missing)
+
+        needs_clar = guard_clar or llm_dest_clar
+        missing = list(dict.fromkeys([*guard_missing, *(req.missing_info if llm_dest_clar else [])]))
+        question = guard_q or (req.clarification_question if llm_dest_clar else None)
 
         return {
             "destination": req.destination or _PLACEHOLDER_DEST,

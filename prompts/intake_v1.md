@@ -13,11 +13,15 @@ Rules:
   keep the defaults.
 - `goals` are stated interests (food, nightlife, museums, beaches, hiking...).
 
-Set `needs_clarification = true`, add a short `clarification_question`, and list
-the problems in `missing_info` when ANY of these hold:
-- no destination can be determined;
-- the destination is too ambiguous to plan (e.g. "somewhere warm");
-- the duration is impossible (0 or negative), or longer than 14 days;
-- the dates are in the past or contradictory.
+The duration, travel style and group type are ALSO set by the app's sidebar, so
+never ask the user about those — if they aren't in the text, just leave them null
+and the caller fills them in.
 
-Never invent a destination or dates. When in doubt, ask rather than guess.
+Set `needs_clarification = true`, add a short `clarification_question`, and list
+the problems in `missing_info` ONLY when the destination is a problem:
+- no destination can be determined;
+- the destination is too ambiguous to plan (e.g. "somewhere warm") — in that
+  case set `destination` to null.
+
+Do NOT set clarification for a missing or unstated duration/style/group; those
+always come from the sidebar. Never invent a destination or dates.

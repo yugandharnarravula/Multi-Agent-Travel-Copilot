@@ -90,9 +90,23 @@ def day_planner_node_factory(ors_client):
         for day in range(days):
             used_today: set[str] = set()
 
+            # Prefer not-yet-seen attractions (variety across days).
             a1 = _pick_global(morning_pool, used_attractions_global, used_today)
             a2 = _pick_global(afternoon_pool, used_attractions_global, used_today)
             a3 = _pick_global(attractions, used_attractions_global, used_today)
+            chosen = [a for a in (a1, a2, a3) if a]
+
+            # Backfill toward 3 attractions/day so later days aren't left with
+            # just one. Once the unique pool is exhausted we allow a place to
+            # reappear on a different day rather than show a near-empty day.
+            if len(chosen) < 3:
+                for item in attractions:
+                    if len(chosen) >= 3:
+                        break
+                    if item["name"].lower() in used_today:
+                        continue
+                    used_today.add(item["name"].lower())
+                    chosen.append(item)
 
             lunch = _pick_global(lunch_pool, used_restaurants_global, used_today)
             dinner = _pick_global(dinner_pool, used_restaurants_global, used_today)
@@ -100,6 +114,10 @@ def day_planner_node_factory(ors_client):
             activity = None
             if activity_pool:
                 activity = _pick_global(activity_pool, used_activities_global, used_today)
+
+            a1 = chosen[0] if len(chosen) > 0 else None
+            a2 = chosen[1] if len(chosen) > 1 else None
+            a3 = chosen[2] if len(chosen) > 2 else None
 
             items = []
             for item_type, slot, item in [
