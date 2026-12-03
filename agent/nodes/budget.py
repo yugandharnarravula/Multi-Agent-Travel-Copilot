@@ -142,37 +142,14 @@ def budget_node_factory(currency_tool):
         food_total = total_lunch + total_dinner
         daily_budget = total_cost / max(days, 1)
 
-        # These are modelled figures (style base rate x local cost index), not live
-        # prices, so we present each line as a range rather than a false-precision
-        # single number. LOW/HIGH bracket the point estimate by about -15%/+20%.
-        def rng(point: float) -> str:
-            return f"{point * 0.85:,.0f}-{point * 1.2:,.0f}"
-
-        style_label = style if style in {"budget", "luxury"} else "balanced"
-        total_low = total_cost * 0.85
-        total_high = total_cost * 1.2
-
-        lines = [
-            f"Estimated cost (planning estimate, {style_label} style - not live prices)",
-            "",
-            "Per day:",
-            f"  Hotel:      {rng(hotel_per_night)} USD",
-            f"  Meals:      {rng(lunch_cost + dinner_cost)} USD",
-            f"  Activities: {rng(activity_cost)} USD",
-            f"  Transport:  {rng(transport_cost)} USD",
-            "",
-            f"Trip total ({days} day{'s' if days != 1 else ''}): {total_low:,.0f}-{total_high:,.0f} USD",
-            f"  - Hotel:      {rng(hotel_total)} USD",
-            f"  - Food:       {rng(food_total)} USD",
-            f"  - Activities: {rng(total_activity)} USD",
-            f"  - Transport:  {rng(total_transport)} USD",
-            f"  - Daily avg:  {rng(daily_budget)} USD",
-        ]
-
         destination_geo = state.get("structured_places", {}).get("destination_geo", {})
         country = str(destination_geo.get("country", "")).lower().strip()
         warnings = list(state.get("warnings", []))
 
+        # Show the whole budget in the destination's local currency when we know
+        # it, so the breakdown and the total don't mix USD with a lone EUR line.
+        # The model is in USD; we fetch the USD->local rate once and scale every
+        # line by it (falling back to USD if the conversion is unavailable).
         currency_map = {
             "india": "INR",
             "france": "EUR",
@@ -181,19 +158,50 @@ def budget_node_factory(currency_tool):
             "spain": "EUR",
             "japan": "JPY",
         }
+        ccy = "USD"
+        rate = 1.0
         target_ccy = currency_map.get(country)
         if target_ccy:
             try:
-                low = currency_tool.currency_converter_tool_list[0].invoke(
-                    {"amount": total_low, "from_currency": "USD", "to_currency": target_ccy}
+                rate = float(
+                    currency_tool.currency_converter_tool_list[0].invoke(
+                        {"amount": 1.0, "from_currency": "USD", "to_currency": target_ccy}
+                    )
                 )
-                high = currency_tool.currency_converter_tool_list[0].invoke(
-                    {"amount": total_high, "from_currency": "USD", "to_currency": target_ccy}
-                )
-                lines.append(f"  - In {target_ccy}:    {low:,.0f}-{high:,.0f}")
+                ccy = target_ccy
             except Exception as exc:
                 logger.warning("currency conversion failed: %s", exc)
                 warnings.append("budget: currency conversion unavailable; showing USD only")
+
+        # These are modelled figures (style base rate x local cost index), not live
+        # prices, so we present each line as a range rather than a false-precision
+        # single number. LOW/HIGH bracket the point estimate by about -15%/+20%.
+        def rng(point: float) -> str:
+            return f"{point * 0.85 * rate:,.0f}-{point * 1.2 * rate:,.0f}"
+
+        style_label = style if style in {"budget", "luxury"} else "balanced"
+        total_low = total_cost * 0.85
+        total_high = total_cost * 1.2
+
+        lines = [
+            f"Estimated cost (planning estimate, {style_label} style - not live prices)",
+            "",
+            f"Per day ({ccy}):",
+            f"  Hotel:      {rng(hotel_per_night)}",
+            f"  Meals:      {rng(lunch_cost + dinner_cost)}",
+            f"  Activities: {rng(activity_cost)}",
+            f"  Transport:  {rng(transport_cost)}",
+            "",
+            f"Trip total ({days} day{'s' if days != 1 else ''}): "
+            f"{total_low * rate:,.0f}-{total_high * rate:,.0f} {ccy}",
+            f"  - Hotel:      {rng(hotel_total)}",
+            f"  - Food:       {rng(food_total)}",
+            f"  - Activities: {rng(total_activity)}",
+            f"  - Transport:  {rng(total_transport)}",
+            f"  - Daily avg:  {rng(daily_budget)}",
+        ]
+        if ccy != "USD":
+            lines.append(f"  (USD basis: {total_low:,.0f}-{total_high:,.0f} USD)")
 
         lines += [
             "",
