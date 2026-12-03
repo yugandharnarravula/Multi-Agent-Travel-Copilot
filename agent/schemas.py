@@ -62,9 +62,24 @@ class ExtractedPlace(BaseModel):
 class StructuredPlaces(BaseModel):
     """Schema the structurer LLM must return."""
 
-    attractions: list[ExtractedPlace] = Field(default_factory=list)
-    restaurants: list[ExtractedPlace] = Field(default_factory=list)
-    activities: list[ExtractedPlace] = Field(default_factory=list)
+    attractions: list[ExtractedPlace] = Field(
+        default_factory=list,
+        description=(
+            "Sightseeing landmarks and places of interest: monuments, museums, "
+            "squares, fountains, parks, ruins, churches, towers, viewpoints. "
+            "Populate this from the raw attractions text — it should rarely be empty."
+        ),
+    )
+    restaurants: list[ExtractedPlace] = Field(
+        default_factory=list, description="Named restaurants, cafes, bars and food venues."
+    )
+    activities: list[ExtractedPlace] = Field(
+        default_factory=list,
+        description=(
+            "Things to DO (not sights to see): shows, nightlife, live music, "
+            "cruises, workshops, classes, tours. Never put landmarks/museums here."
+        ),
+    )
 
 
 # ---- critique ----

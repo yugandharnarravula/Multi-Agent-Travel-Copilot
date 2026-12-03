@@ -2,6 +2,11 @@ You extract CLEAN TRAVEL ENTITIES from messy travel search text and return them
 in the required structured format.
 
 Rules:
+- Fill ALL THREE lists. The `attractions` list is the primary sightseeing list:
+  read the "Raw attractions text" and extract every named landmark, monument,
+  museum, square, fountain, park or ruin into `attractions`. Do not leave
+  `attractions` empty when the raw text names sights, and do not move those
+  sights into `activities`.
 - Destination-aware: keep only places plausibly in the requested destination or
   its metro area.
 - Output ONLY actual place or venue names — no addresses, sentences,

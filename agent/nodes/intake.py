@@ -113,11 +113,17 @@ def intake_node_factory(llm):
         missing = list(dict.fromkeys([*guard_missing, *(req.missing_info if llm_dest_clar else [])]))
         question = guard_q or (req.clarification_question if llm_dest_clar else None)
 
+        # The sidebar sets style/group too. Only let the LLM override them when it
+        # actually found a non-default value in the text; otherwise keep the
+        # caller's selection instead of clobbering it with the schema default.
+        travel_style = req.travel_style if req.travel_style != "balanced" else (state.get("travel_style") or "balanced")
+        group_type = req.group_type if req.group_type != "solo" else (state.get("group_type") or "solo")
+
         return {
             "destination": req.destination or _PLACEHOLDER_DEST,
             "duration_days": days,
-            "travel_style": req.travel_style,
-            "group_type": req.group_type,
+            "travel_style": travel_style,
+            "group_type": group_type,
             "goals": req.goals,
             "trip_start_date": req.trip_start_date,
             "route_plan": _route_plan(state),
