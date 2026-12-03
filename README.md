@@ -15,8 +15,10 @@ benchmark reports — no hand-typed numbers.
 - **API (FastAPI on Render):** https://travel-copilot-api-5n5r.onrender.com — [`/health`](https://travel-copilot-api-5n5r.onrender.com/health), [`/docs`](https://travel-copilot-api-5n5r.onrender.com/docs)
 
 The UI runs on Streamlit Community Cloud and calls the FastAPI backend on Render
-(Docker, always-on Starter plan); traces go to Langfuse Cloud and `/metrics` is
-Prometheus-scraped via a Grafana Alloy agent.
+(Docker, always-on Starter plan); traces go to Langfuse Cloud. `/metrics` is
+Prometheus-exposed (token-protected) and a Grafana Alloy agent config is included
+to ship it to Grafana Cloud — provided as a Render worker you can enable
+(`render.yaml`), left suspended by default.
 
 > **Offline demo:** `make demo` prints a planned itinerary from recorded fixtures,
 > **no API keys needed**.
