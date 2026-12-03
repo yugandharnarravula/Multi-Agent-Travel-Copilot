@@ -53,7 +53,7 @@ _REQUIRED_KEYS = ["GEOAPIFY_API_KEY", "OPENROUTESERVICE_API_KEY", "OPENWEATHERMA
 
 
 class QueryRequest(BaseModel):
-    question: str = Field(..., min_length=3, max_length=2000)
+    question: str = Field(..., min_length=1, max_length=2000)
     duration_days: int = Field(default=3, ge=1, le=14)
     travel_style: str = Field(default="balanced", max_length=40)
     group_type: str = Field(default="solo", max_length=40)

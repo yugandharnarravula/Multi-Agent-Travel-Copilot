@@ -69,8 +69,8 @@ def test_input_validation_rejects_bad_duration(client) -> None:
     assert r.status_code == 422
 
 
-def test_input_validation_rejects_short_question(client) -> None:
-    r = client.post("/query", json={"question": "x"})
+def test_input_validation_rejects_empty_question(client) -> None:
+    r = client.post("/query", json={"question": ""})
     assert r.status_code == 422
 
 
