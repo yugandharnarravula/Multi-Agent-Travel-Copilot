@@ -1,13 +1,8 @@
 """Typed contracts for the travel-planning graph (Pydantic v2).
 
-These models are the single source of truth for the shapes that flow between
-nodes and out of the API. LLM nodes emit the ``*Extracted*`` / request models via
-provider-native structured output; deterministic nodes enrich them into
-``Place`` / ``DayPlan`` / ``Itinerary``.
-
-The public API (``/query``) serializes :class:`Itinerary`. Fields may be ADDED
-over time but existing field names are part of the contract and must not be
-renamed.
+LLM nodes emit the request/extraction models via provider-native structured
+output; the public API (``/query``) serializes :class:`Itinerary`. Field names
+are part of the contract — add fields, don't rename.
 """
 
 from typing import Literal
@@ -17,7 +12,6 @@ from pydantic import BaseModel, Field
 # ---- enums expressed as Literals (JSON-schema friendly) ----
 TravelStyle = Literal["budget", "balanced", "luxury", "adventure", "family"]
 GroupType = Literal["solo", "couple", "family", "friends", "business"]
-PlaceKind = Literal["attraction", "restaurant", "activity"]
 BestTime = Literal["morning", "afternoon", "evening", "any"]
 Meal = Literal["lunch", "dinner", "any"]
 
@@ -73,78 +67,6 @@ class StructuredPlaces(BaseModel):
     activities: list[ExtractedPlace] = Field(default_factory=list)
 
 
-class Place(BaseModel):
-    """A geocoded, enriched place ready for day planning."""
-
-    name: str
-    kind: PlaceKind
-    summary: str = ""
-    best_time: BestTime = "any"
-    meal: Meal = "any"
-    lat: float | None = None
-    lon: float | None = None
-    address: str | None = None
-    google_maps_url: str | None = None
-    source: str = Field(default="unknown", description="Where the geo/record came from, e.g. 'geoapify'.")
-    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
-    resolved: bool = False
-
-
-# ---- planning ----
-class RouteSegment(BaseModel):
-    from_name: str = Field(alias="from")
-    to: str
-    duration_min: float | None = None
-    distance_miles: float | None = None
-    mode: str | None = None
-
-    model_config = {"populate_by_name": True}
-
-
-class DayItem(BaseModel):
-    type: PlaceKind
-    slot: str
-    name: str
-    display_name: str | None = None
-    summary: str | None = None
-    address: str | None = None
-    google_maps_url: str | None = None
-    lat: float | None = None
-    lon: float | None = None
-    about: str | None = None
-    thumbnail: str | None = None
-    wikipedia_url: str | None = None
-
-
-class DayPlan(BaseModel):
-    day: int
-    title: str
-    items: list[DayItem] = Field(default_factory=list)
-    route_segments: list[dict] = Field(default_factory=list)
-
-
-# ---- weather / budget ----
-class WeatherSummary(BaseModel):
-    text: str = ""
-    available: bool = True
-    source: str = "openweathermap"
-
-
-class BudgetLine(BaseModel):
-    label: str
-    amount_usd: float
-
-
-class BudgetBreakdown(BaseModel):
-    currency: str = "USD"
-    lines: list[BudgetLine] = Field(default_factory=list)
-    total_usd: float = 0.0
-    daily_usd: float = 0.0
-    converted_total: float | None = None
-    converted_currency: str | None = None
-    text: str = ""
-
-
 # ---- critique ----
 class Critique(BaseModel):
     """Output of the critic (LLM-as-judge + deterministic validators)."""
@@ -157,13 +79,7 @@ class Critique(BaseModel):
     needs_revision: bool = False
 
 
-# ---- errors / final ----
-class ToolError(BaseModel):
-    tool: str
-    message: str
-    recoverable: bool = True
-
-
+# ---- final ----
 class Itinerary(BaseModel):
     """The public /query response body."""
 

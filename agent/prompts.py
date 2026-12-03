@@ -19,7 +19,6 @@ _PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
 ACTIVE: dict[str, str] = {
     "intake": "intake_v1",
     "structure": "structure_v1",
-    "plan": "plan_v1",
     "critic": "critic_v1",
     "judge": "judge_v1",
 }

@@ -6,7 +6,7 @@ import pytest
 
 from agent.nodes.clarify import clarify_node
 from agent.prompts import ACTIVE, active_versions, load
-from agent.schemas import Itinerary, RouteSegment, TripRequest
+from agent.schemas import Itinerary, TripRequest
 
 
 def test_load_returns_versioned_prompt() -> None:
@@ -30,7 +30,6 @@ def test_active_versions_snapshot() -> None:
     assert active_versions() == {
         "intake": "intake_v1",
         "structure": "structure_v1",
-        "plan": "plan_v1",
         "critic": "critic_v1",
         "judge": "judge_v1",
     }
@@ -42,12 +41,6 @@ def test_trip_request_defaults() -> None:
     assert req.travel_style == "balanced"
     assert req.group_type == "solo"
     assert req.needs_clarification is False
-
-
-def test_route_segment_alias() -> None:
-    seg = RouteSegment(**{"from": "A", "to": "B", "duration_min": 5.0})
-    assert seg.from_name == "A"
-    assert seg.model_dump(by_alias=True)["from"] == "A"
 
 
 def test_itinerary_has_new_fields() -> None:
