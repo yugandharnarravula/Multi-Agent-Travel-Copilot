@@ -101,7 +101,7 @@ def _is_dinner_item(item: dict) -> bool:
     return "dinner" in slot or slot == "19:00-20:30"
 
 
-def budget_node_factory(calculator_tool, currency_tool):
+def budget_node_factory(currency_tool):
     def budget_node(state: AtlasState) -> AtlasState:
         days = state.get("duration_days", 3)
         style = state.get("travel_style", "balanced")

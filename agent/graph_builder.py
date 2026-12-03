@@ -18,7 +18,6 @@ from agent.nodes.intake import intake_node_factory
 from agent.nodes.structurer import structurer_node_factory
 from agent.nodes.weather import weather_node_factory
 from agent.state import AtlasState
-from tools.budget_tools import CalculatorTool
 from tools.currency_tools import CurrencyConverterTool
 from tools.place_tools import PlaceSearchTool
 from tools.weather_tools import WeatherInfoTool
@@ -52,7 +51,6 @@ class GraphBuilder:
 
         self.place_tools = PlaceSearchTool()
         self.weather_tools = WeatherInfoTool()
-        self.calculator_tools = CalculatorTool()
         self.currency_tools = CurrencyConverterTool()
 
         self.geo_client = GeoapifyClient(os.getenv("GEOAPIFY_API_KEY", ""))
@@ -67,7 +65,7 @@ class GraphBuilder:
         self.day_planner = day_planner_node_factory(self.ors_client)
         self.attraction_details = attraction_details_node_factory(self.wiki_client)
         self.weather = weather_node_factory(self.weather_tools)
-        self.budget = budget_node_factory(self.calculator_tools, self.currency_tools)
+        self.budget = budget_node_factory(self.currency_tools)
         self.critic = critic_node_factory(self.critic_llm)
         self.finalizer = finalizer_node
 
