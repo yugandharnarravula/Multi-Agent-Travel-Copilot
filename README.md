@@ -9,16 +9,24 @@ It is instrumented end-to-end (OpenTelemetry traces + Prometheus metrics), has a
 real evaluation pipeline, and the performance claims are backed by committed
 benchmark reports — no hand-typed numbers.
 
-> **Demo:** `make demo` prints a planned itinerary offline (recorded fixtures,
-> **no API keys needed**). A demo GIF and Grafana screenshots are **NOT RUN** in
-> this environment — see `docs/img/README.md` to capture them.
+## Live demo
+
+- **App (Streamlit):** https://multi-agent-travel-copilot.streamlit.app
+- **API (FastAPI on Render):** https://travel-copilot-api-5n5r.onrender.com — [`/health`](https://travel-copilot-api-5n5r.onrender.com/health), [`/docs`](https://travel-copilot-api-5n5r.onrender.com/docs)
+
+The UI runs on Streamlit Community Cloud and calls the FastAPI backend on Render
+(Docker, always-on Starter plan); traces go to Langfuse Cloud and `/metrics` is
+Prometheus-scraped via a Grafana Alloy agent.
+
+> **Offline demo:** `make demo` prints a planned itinerary from recorded fixtures,
+> **no API keys needed**.
 
 ## Quickstart (clean clone, 5 commands, no keys)
 
 ```bash
 uv sync --dev                      # 1. install (runtime + dev)
 make demo                          # 2. offline sample itinerary (no keys)
-make test                          # 3. 126 tests, no network
+make test                          # 3. 121 tests, no network
 make eval                          # 4. mocked evaluation (offline fixtures)
 cp .env.example .env               # 5. add keys, then: make run  (API on :8000)
 ```
