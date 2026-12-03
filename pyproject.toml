@@ -7,6 +7,7 @@ dependencies = [
   "fastapi",
   "uvicorn",
   "streamlit",
+  "pandas",
   "requests",
   "python-dotenv",
   "pydantic",
@@ -30,6 +31,8 @@ dependencies = [
 [project.optional-dependencies]
 # Hugging Face semantic de-duplication (sentence-transformers pulls torch).
 hf = ["sentence-transformers"]
+# Self-hosted model support (lazy-imported in utils/llm/factory.py).
+ollama = ["langchain-ollama"]
 
 [dependency-groups]
 dev = [
@@ -68,3 +71,8 @@ no_implicit_optional = true
 ignore_missing_imports = true
 check_untyped_defs = true
 exclude = "(^|/)(\\.venv|build|dist)/"
+
+[tool.deptry.per_rule_ignores]
+# uvicorn is the runtime ASGI server (run via CLI, never imported);
+# filelock is a deliberate transitive-CVE security floor, not a direct import.
+DEP002 = ["uvicorn", "filelock"]
