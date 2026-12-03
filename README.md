@@ -153,4 +153,4 @@ Python 3.10 · LangGraph · FastAPI · Streamlit · httpx + tenacity · Pydantic
 OpenTelemetry · Prometheus · sentence-transformers (optional) · Geoapify ·
 OpenRouteService · OpenWeatherMap · Wikipedia · Tavily · ExchangeRate.
 
-License: [MIT](LICENSE) (placeholder — change if you prefer).
+License:[MIT](LICENSE) (placeholder — change if you prefer).
