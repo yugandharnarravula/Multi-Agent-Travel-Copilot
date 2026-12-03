@@ -1,0 +1,30 @@
+// Grafana Alloy: scrape the deployed backend's /metrics and remote_write to
+// Grafana Cloud. Runs as a small Render worker (nothing on localhost). All
+// values come from env (set as Render secrets) — no credentials in the repo.
+
+prometheus.scrape "atlas" {
+  targets = [
+    { "__address__" = sys.env("ATLAS_METRICS_TARGET") },  // e.g. travel-copilot-api.onrender.com
+  ]
+  scheme          = "https"
+  metrics_path    = "/metrics"
+  scrape_interval = "30s"
+
+  authorization {
+    type        = "Bearer"
+    credentials = sys.env("METRICS_AUTH_TOKEN")
+  }
+
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+}
+
+prometheus.remote_write "grafana_cloud" {
+  endpoint {
+    url = sys.env("GRAFANA_CLOUD_PROM_URL")  // Grafana Cloud remote_write URL
+
+    basic_auth {
+      username = sys.env("GRAFANA_CLOUD_PROM_USER")   // numeric instance/stack id
+      password = sys.env("GRAFANA_CLOUD_PROM_TOKEN")  // access-policy token (metrics:write)
+    }
+  }
+}

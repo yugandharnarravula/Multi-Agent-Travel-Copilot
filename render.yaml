@@ -53,3 +53,24 @@ services:
         sync: false
       - key: OTEL_EXPORTER_OTLP_HEADERS
         sync: false
+
+  # Optional: metrics agent that ships /metrics to Grafana Cloud. Deploy this
+  # second service only if you want Grafana Cloud dashboards (B6).
+  - type: worker
+    name: travel-copilot-metrics-agent
+    runtime: docker
+    dockerfilePath: ./observability/alloy/Dockerfile
+    dockerContext: .
+    plan: starter
+    autoDeploy: false
+    envVars:
+      - key: ATLAS_METRICS_TARGET
+        sync: false # the backend host, e.g. travel-copilot-api.onrender.com
+      - key: METRICS_AUTH_TOKEN
+        sync: false # must match the backend's METRICS_AUTH_TOKEN
+      - key: GRAFANA_CLOUD_PROM_URL
+        sync: false
+      - key: GRAFANA_CLOUD_PROM_USER
+        sync: false
+      - key: GRAFANA_CLOUD_PROM_TOKEN
+        sync: false
